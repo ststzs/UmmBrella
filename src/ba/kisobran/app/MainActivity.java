@@ -26,7 +26,9 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
+import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -60,7 +62,9 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private String lang;
     private Button bell;
-    private LinearLayout root, tabs;
+    private GestureDetector swipes;
+    private boolean onTabs;
+    private LinearLayout root, tabs, content;
     private HorizontalScrollView tabScroll;
     private TextView icon, title, subtitle, details, place, source;
     private JSONArray places = new JSONArray();
@@ -461,6 +465,28 @@ public class MainActivity extends Activity {
         start();
     }
 
+    /** Ulijevo je sljedeci tab (+1), udesno prethodni (-1). */
+    private void swipe(int step) {
+        int next = selected + step;
+        if (next < -1 || next >= places.length()) return;
+        select(next);
+        content.setTranslationX(step * content.getWidth() / 3f);
+        content.setAlpha(0);
+        content.animate().translationX(0).alpha(1).setDuration(180);
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            int[] at = new int[2];
+            tabScroll.getLocationInWindow(at);
+            // Red s tabovima ima svoje povlacenje.
+            onTabs = e.getY() >= at[1] && e.getY() < at[1] + tabScroll.getHeight();
+        }
+        // Poslije povlacenja ponisti dodir, da se dugme ispod prsta ne klikne.
+        if (swipes.onTouchEvent(e)) e.setAction(MotionEvent.ACTION_CANCEL);
+        return super.dispatchTouchEvent(e);
+    }
+
     private void addPlace(JSONObject city) {
         double lat = city.optDouble("latitude"), lon = city.optDouble("longitude");
         for (int i = 0; i < places.length(); i++) {
@@ -638,6 +664,7 @@ public class MainActivity extends Activity {
 
     private void buildUi() {
         LinearLayout box = new LinearLayout(this);
+        content = box;
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setPadding(dp(24), dp(32), dp(24), dp(32));
@@ -690,6 +717,15 @@ public class MainActivity extends Activity {
         source.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
         root.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
         setContentView(root);
+        swipes = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
+                if (a == null || onTabs) return false;
+                float dx = b.getX() - a.getX(), dy = b.getY() - a.getY();
+                if (Math.abs(dx) < dp(64) || Math.abs(dx) < 1.5f * Math.abs(dy)) return false;
+                swipe(dx < 0 ? 1 : -1);
+                return true;
+            }
+        });
     }
 
     private TextView text(LinearLayout box, int sp, boolean bold, int top) {
