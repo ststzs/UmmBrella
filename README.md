@@ -1,1 +1,21 @@
 # UmmBrella
+
+A small Android app (Android 8+) that tells you whether you need an umbrella today.
+
+- YES / MAYBE / NO for the rest of the day, comparing several weather models from [Open-Meteo](https://open-meteo.com/)
+- Tabs for your current location and any places you add
+- A daily notification (07:00 by default) when you need an umbrella, plus alerts when the forecast suddenly turns to rain
+- 11 languages, English by default
+
+## Build
+
+On Ubuntu:
+
+```
+sudo apt install default-jdk aapt dalvik-exchange zipalign apksigner curl unzip
+KEY_PASS=your-password ./build.sh
+```
+
+This runs the tests and writes `Kisobran-<version>.apk`. The signing key `kljuc.jks` is not in the
+repository. If it is missing, the script creates a new one, and an APK signed with a different key
+cannot be installed over an existing copy of the app.

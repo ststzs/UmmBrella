@@ -1,0 +1,7 @@
+build/
+*.apk
+*.idsig
+*.jks
+*.keystore
+kljuc.pass
+android-34.jar

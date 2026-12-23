@@ -1,0 +1,740 @@
+package ba.kisobran.app;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.TimePickerDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.location.Address;
+import android.location.Geocoder;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.TimePicker;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+public class MainActivity extends Activity {
+    private static final int BLUE = 0xFF1E5AA8, ORANGE = 0xFFB4540A, SLATE = 0xFF4A5568;
+    private static final long FRESH_MS = 10 * 60 * 1000L;
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private SharedPreferences prefs;
+    private String lang;
+    private Button bell;
+    private LinearLayout root, tabs;
+    private HorizontalScrollView tabScroll;
+    private TextView icon, title, subtitle, details, place, source;
+    private JSONArray places = new JSONArray();
+    /** Izabrani tab: -1 je trenutna lokacija, inace indeks u places. */
+    private int selected = -1;
+    private boolean askedPermission, busy;
+    private long loadedAt;
+    /** Raste sa svakim novim zahtjevom; odgovori starih zahtjeva se odbacuju. */
+    private int request;
+    private LocationListener listener;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences("p", MODE_PRIVATE);
+        askedPermission = state != null && state.getBoolean("asked");
+        lang = Reminder.lang(this); // prije svega sto pise u postavke
+        loadPlaces();
+        buildUi();
+        drawTabs();
+        Reminder.schedule(this, false);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("asked", askedPermission);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        bell.setText(Reminder.label(this));
+        if (!busy && System.currentTimeMillis() - loadedAt > FRESH_MS) start();
+    }
+
+    @Override protected void onDestroy() {
+        request++;
+        stopLocation();
+        ui.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+
+    private void start() {
+        final int id = ++request;
+        stopLocation();
+        busy = true;
+        show(SLATE, "⏳", "…", tr(Text.K.CHECKING), "", "");
+        if (selected >= 0) {
+            JSONObject o = places.optJSONObject(selected);
+            load(id, o.optDouble("lat"), o.optDouble("lon"), o.optString("name"));
+        } else if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED) {
+            locate(id);
+        } else if (!askedPermission) {
+            askedPermission = true;
+            requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
+        } else {
+            needCity();
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
+        if (code == 2) {
+            bell.setText(Reminder.label(this));
+            return;
+        }
+        if (selected < 0) start();
+    }
+
+    private void needCity() {
+        busy = false;
+        show(SLATE, "📍", tr(Text.K.WHERE), tr(Text.K.NO_LOCATION), "", "");
+    }
+
+    // ---- Lokacija ----
+
+    private void locate(final int id) {
+        final LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        Location best = null;
+        String provider = null;
+        try {
+            for (String p : lm.getProviders(true)) {
+                Location l = lm.getLastKnownLocation(p);
+                if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+            }
+        } catch (SecurityException ignored) { }
+        if (best != null && System.currentTimeMillis() - best.getTime() < 60 * 60 * 1000L) {
+            load(id, best.getLatitude(), best.getLongitude(), null);
+            return;
+        }
+        List<String> on = lm.getProviders(true);
+        if (Build.VERSION.SDK_INT >= 31 && on.contains("fused")) provider = "fused";
+        else if (on.contains(LocationManager.NETWORK_PROVIDER)) provider = LocationManager.NETWORK_PROVIDER;
+        if (provider == null) { needCity(); return; }
+        listener = new LocationListener() {
+            @Override public void onLocationChanged(Location l) {
+                stopLocation();
+                if (id == request) load(id, l.getLatitude(), l.getLongitude(), null);
+            }
+            @Override public void onStatusChanged(String p, int s, Bundle b) { }
+            @Override public void onProviderEnabled(String p) { }
+            @Override public void onProviderDisabled(String p) { }
+        };
+        try {
+            lm.requestLocationUpdates(provider, 0, 0, listener, Looper.getMainLooper());
+        } catch (RuntimeException e) {
+            listener = null;
+            needCity();
+            return;
+        }
+        ui.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (id != request || listener == null) return;
+                stopLocation();
+                needCity();
+            }
+        }, 15000);
+    }
+
+    private void stopLocation() {
+        if (listener == null) return;
+        ((LocationManager) getSystemService(Context.LOCATION_SERVICE)).removeUpdates(listener);
+        listener = null;
+    }
+
+    // ---- Prognoza ----
+
+    private void load(final int id, final double lat, final double lon, final String name) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    final Forecast f = forecast(lat, lon);
+                    final String where = name != null ? name : placeName(lat, lon);
+                    if (name == null) { // za obavjestenje, koje u pozadini ne trazi lokaciju
+                        prefs.edit().putString("lastLocation", new JSONObject().put("name", where)
+                                .put("lat", lat).put("lon", lon).toString()).apply();
+                    }
+                    post(id, new Runnable() {
+                        @Override public void run() {
+                            loadedAt = System.currentTimeMillis();
+                            Reminder.seen(MainActivity.this, lat, lon, f.answer);
+                            busy = false;
+                            int color = f.answer == Forecast.YES ? BLUE
+                                    : f.answer == Forecast.MAYBE ? SLATE : ORANGE;
+                            String e = f.answer == Forecast.YES ? "☔"
+                                    : f.answer == Forecast.MAYBE ? "🌂" : "😎";
+                            show(color, e, f.title(lang), f.subtitle(lang), f.details(lang),
+                                    "📍 " + (where.isEmpty() ? tr(Text.K.YOUR_LOCATION) : where));
+                            source.setText(tr(Text.K.SOURCE, f.source));
+                            askNotifications();
+                        }
+                    });
+                } catch (final Exception e) {
+                    post(id, new Runnable() {
+                        @Override public void run() {
+                            busy = false;
+                            loadedAt = 0;
+                            show(SLATE, "📡", tr(Text.K.UNKNOWN), errorText(e), "", "");
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private void post(final int id, final Runnable r) {
+        ui.post(new Runnable() {
+            @Override public void run() { if (id == request) r.run(); }
+        });
+    }
+
+    /** Mrezni poziv, ne smije na glavnu nit. */
+    static Forecast forecast(double lat, double lon) throws Exception {
+        // Dvije decimale (oko 1 km) su dovoljne za prognozu.
+        return fetch(String.format(Locale.ROOT,
+                "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
+                + "&hourly=precipitation_probability,precipitation,weather_code,"
+                + "temperature_2m,wind_gusts_10m&timezone=auto&timeformat=unixtime"
+                + "&forecast_days=2", lat, lon));
+    }
+
+    /** Poredi vise modela; ako to ne uspije, koristi samo osnovnu prognozu. */
+    private static Forecast fetch(String url) throws Exception {
+        try {
+            return parse(get(url + "&models=best_match,icon_seamless,ecmwf_ifs025,"
+                    + "gfs_seamless,meteofrance_seamless"), System.currentTimeMillis() / 1000);
+        } catch (IOException e) { // nema mreze, ne vrijedi odmah ponavljati
+            throw e;
+        } catch (Exception e) {
+            return parse(get(url), System.currentTimeMillis() / 1000);
+        }
+    }
+
+    /** Uz vise modela kljucevi imaju nastavak, npr. precipitation_icon_seamless. */
+    static Forecast parse(String json, long now) throws Exception {
+        JSONObject o = new JSONObject(json), h = o.getJSONObject("hourly");
+        JSONArray t = h.getJSONArray("time");
+        int n = t.length();
+        long[] time = new long[n];
+        int[] prob = new int[n], code = new int[n], wet = new int[n], models = new int[n];
+        double[] mm = new double[n], temp = new double[n], gust = new double[n];
+        boolean[] hasTemp = new boolean[n], bestWet = new boolean[n];
+        StringBuilder used = new StringBuilder();
+        String[] labels = {"", "", "ICON", "ECMWF", "GFS", "Météo-France"};
+        String[] names = {"", "_best_match", "_icon_seamless", "_ecmwf_ifs025",
+                "_gfs_seamless", "_meteofrance_seamless"};
+        for (int i = 0; i < n; i++) time[i] = t.getLong(i);
+        for (int q = 0; q < names.length; q++) {
+            String m = names[q];
+            boolean any = false;
+            JSONArray r = h.optJSONArray("precipitation" + m);
+            if (r == null) continue;
+            JSONArray p = h.optJSONArray("precipitation_probability" + m),
+                    c = h.optJSONArray("weather_code" + m),
+                    d = h.optJSONArray("temperature_2m" + m),
+                    g = h.optJSONArray("wind_gusts_10m" + m);
+            for (int i = 0; i < n; i++) {
+                if (r.isNull(i)) continue;
+                double amount = r.getDouble(i);
+                int k = c == null ? 0 : c.optInt(i, 0);
+                models[i]++;
+                any = true;
+                mm[i] += amount;
+                if (Forecast.isWet(amount, k)) {
+                    // best_match je kopija nekog od modela, pa se ne broji dvaput.
+                    if (!m.equals("_best_match")) wet[i]++;
+                    else bestWet[i] = true;
+                    if (k > code[i]) code[i] = k;
+                }
+                if (p != null) prob[i] = Math.max(prob[i], p.optInt(i, 0));
+                if (g != null) gust[i] = Math.max(gust[i], g.optDouble(i, 0));
+                if (!hasTemp[i] && d != null && !d.isNull(i)) {
+                    temp[i] = d.getDouble(i);
+                    hasTemp[i] = true;
+                }
+            }
+            if (any && !labels[q].isEmpty()) {
+                used.append(used.length() == 0 ? "" : ", ").append(labels[q]);
+            }
+        }
+        int kept = 0;
+        for (int i = 0; i < n; i++) {
+            if (models[i] == 0 || !hasTemp[i]) continue;
+            if (bestWet[i] && wet[i] == 0) wet[i] = 1;
+            time[kept] = time[i]; prob[kept] = prob[i]; code[kept] = code[i]; wet[kept] = wet[i];
+            mm[kept] = mm[i] / models[i]; temp[kept] = temp[i]; gust[kept] = gust[i];
+            kept++;
+        }
+        Forecast f = Forecast.evaluate(Arrays.copyOf(time, kept), prob, mm, code, wet, temp, gust,
+                now, o.getLong("utc_offset_seconds"));
+        if (used.length() > 0) f.source = "Open-Meteo (" + used + ")";
+        return f;
+    }
+
+    private String placeName(double lat, double lon) {
+        try {
+            List<Address> a = new Geocoder(this, Locale.forLanguageTag(lang.equals("sr") ? "sr-Latn" : lang)).getFromLocation(lat, lon, 1);
+            if (a != null && !a.isEmpty() && a.get(0).getLocality() != null) return a.get(0).getLocality();
+        } catch (Exception ignored) { }
+        return "";
+    }
+
+    private String errorText(Exception e) {
+        return e instanceof IOException ? tr(Text.K.NO_INTERNET)
+                : tr(Text.K.SERVICE_DOWN);
+    }
+
+    private static String get(String url) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(10000);
+        try {
+            if (c.getResponseCode() != 200) throw new IllegalStateException("HTTP " + c.getResponseCode());
+            InputStream in = c.getInputStream();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] b = new byte[8192];
+            for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+            return out.toString("UTF-8");
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    // ---- Obavjestenje ----
+
+    /** Pita jednom, tek kad je prva prognoza vec na ekranu. */
+    private void askNotifications() {
+        if (Build.VERSION.SDK_INT < 33 || prefs.getBoolean("askedNotify", false)
+                || !Reminder.enabled(this) || Reminder.allowed(this)) return;
+        prefs.edit().putBoolean("askedNotify", true).apply();
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2);
+    }
+
+    private void notificationMenu() {
+        if (!Reminder.enabled(this)) {
+            Reminder.set(this, true, Reminder.minutes(this));
+            bell.setText(Reminder.label(this));
+            if (Reminder.allowed(this)) return;
+        }
+        if (!Reminder.allowed(this)) {
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+            return;
+        }
+        final boolean watching = Reminder.watching(this);
+        final boolean restricted = !getSystemService(PowerManager.class)
+                .isIgnoringBatteryOptimizations(getPackageName());
+        String[] items = {tr(Text.K.CHANGE_TIME), tr(Text.K.SUDDEN, tr(watching ? Text.K.YES : Text.K.NO)),
+                tr(Text.K.TRY_NOW), tr(Text.K.TURN_OFF), tr(Text.K.CHOOSE_PLACES), tr(Text.K.BACKGROUND)};
+        new AlertDialog.Builder(this).setTitle(tr(Text.K.NOTIFICATION))
+                .setItems(restricted ? items : Arrays.copyOf(items, 5), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        if (w == 0) pickTime();
+                        else if (w == 1) {
+                            Reminder.setWatching(MainActivity.this, !watching);
+                            notificationMenu();
+                        } else if (w == 2) Reminder.test(MainActivity.this);
+                        else if (w == 3) {
+                            Reminder.set(MainActivity.this, false, Reminder.minutes(MainActivity.this));
+                            bell.setText(Reminder.label(MainActivity.this));
+                        } else if (w == 4) choosePlaces();
+                        else allowBackground();
+                    }
+                }).show();
+    }
+
+    private void choosePlaces() {
+        String[] names = new String[places.length() + 1];
+        boolean[] on = new boolean[names.length];
+        names[0] = "📍 " + tr(Text.K.MY_LOCATION);
+        on[0] = Reminder.here(this);
+        for (int i = 1; i < names.length; i++) {
+            names[i] = places.optJSONObject(i - 1).optString("name");
+            on[i] = places.optJSONObject(i - 1).optBoolean("notify", true);
+        }
+        new AlertDialog.Builder(this).setTitle(tr(Text.K.NOTIFY_FOR))
+                .setMultiChoiceItems(names, on, new DialogInterface.OnMultiChoiceClickListener() {
+                    @Override public void onClick(DialogInterface d, int w, boolean checked) {
+                        if (w == 0) {
+                            prefs.edit().putBoolean("notifyHere", checked).apply();
+                        } else {
+                            try {
+                                places.optJSONObject(w - 1).put("notify", checked);
+                            } catch (JSONException ignored) { }
+                            savePlaces();
+                        }
+                        bell.setText(Reminder.label(MainActivity.this));
+                    }
+                })
+                .setPositiveButton(tr(Text.K.DONE), null).show();
+    }
+
+    private void allowBackground() {
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (ActivityNotFoundException e) {
+            startActivity(new Intent(Settings.ACTION_SETTINGS));
+        }
+    }
+
+    private void pickTime() {
+        int m = Reminder.minutes(this);
+        new TimePickerDialog(this, new TimePickerDialog.OnTimeSetListener() {
+            @Override public void onTimeSet(TimePicker v, int hour, int minute) {
+                Reminder.set(MainActivity.this, true, hour * 60 + minute);
+                bell.setText(Reminder.label(MainActivity.this));
+            }
+        }, m / 60, m % 60, true).show();
+    }
+
+    // ---- Mjesta i tabovi ----
+
+    private void loadPlaces() {
+        try {
+            places = new JSONArray(prefs.getString("places", "[]"));
+            if (prefs.contains("lat")) { // grad sacuvan u verziji 1.1 ili starijoj
+                places.put(new JSONObject().put("name", prefs.getString("name", ""))
+                        .put("lat", prefs.getFloat("lat", 0)).put("lon", prefs.getFloat("lon", 0)));
+                selected = places.length() - 1;
+                prefs.edit().remove("lat").remove("lon").remove("name").apply();
+                savePlaces();
+            }
+        } catch (JSONException e) {
+            places = new JSONArray();
+        }
+        selected = prefs.getInt("selected", -1);
+        if (selected >= places.length()) selected = -1;
+    }
+
+    private void savePlaces() {
+        prefs.edit().putString("places", places.toString()).putInt("selected", selected).apply();
+    }
+
+    private void select(int index) {
+        selected = index;
+        askedPermission = false;
+        savePlaces();
+        drawTabs();
+        start();
+    }
+
+    private void addPlace(JSONObject city) {
+        double lat = city.optDouble("latitude"), lon = city.optDouble("longitude");
+        for (int i = 0; i < places.length(); i++) {
+            JSONObject o = places.optJSONObject(i);
+            if (Math.abs(o.optDouble("lat") - lat) < 0.01 && Math.abs(o.optDouble("lon") - lon) < 0.01) {
+                select(i);
+                return;
+            }
+        }
+        try {
+            places.put(new JSONObject().put("name", city.optString("name")).put("lat", lat).put("lon", lon));
+        } catch (JSONException e) {
+            start();
+            return;
+        }
+        select(places.length() - 1);
+    }
+
+    private void askRemove(final int index) {
+        new AlertDialog.Builder(this)
+                .setTitle(tr(Text.K.REMOVE_Q, places.optJSONObject(index).optString("name")))
+                .setPositiveButton(tr(Text.K.REMOVE), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        places.remove(index);
+                        if (index == selected) {
+                            select(-1);
+                        } else {
+                            if (index < selected) selected--;
+                            savePlaces();
+                            drawTabs();
+                        }
+                    }
+                })
+                .setNegativeButton(tr(Text.K.CANCEL), null).show();
+    }
+
+    private void drawTabs() {
+        bell.setText(Reminder.label(this));
+        tabs.removeAllViews();
+        for (int i = -1; i < places.length(); i++) {
+            final int index = i;
+            final TextView t = tab(i < 0 ? "📍 " + tr(Text.K.MY_LOCATION)
+                    : places.optJSONObject(i).optString("name"),
+                    i == selected);
+            t.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { select(index); }
+            });
+            if (i >= 0) {
+                t.setOnLongClickListener(new View.OnLongClickListener() {
+                    @Override public boolean onLongClick(View v) { askRemove(index); return true; }
+                });
+            }
+            if (i == selected) {
+                tabScroll.post(new Runnable() {
+                    @Override public void run() { tabScroll.smoothScrollTo(t.getLeft() - dp(24), 0); }
+                });
+            }
+        }
+        TextView add = tab("+", false);
+        add.setContentDescription(tr(Text.K.ADD_PLACE));
+        add.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { chooseCity(); }
+        });
+    }
+
+    private TextView tab(String label, boolean active) {
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextSize(16);
+        t.setSingleLine(true);
+        t.setTextColor(Color.WHITE);
+        t.setGravity(Gravity.CENTER);
+        t.setMinWidth(dp(48));
+        t.setPadding(dp(16), 0, dp(16), 0);
+        if (active) t.setTypeface(Typeface.DEFAULT_BOLD);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(active ? 0x4D000000 : 0x26FFFFFF);
+        bg.setCornerRadius(dp(24));
+        t.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(48));
+        lp.rightMargin = dp(8);
+        tabs.addView(t, lp);
+        return t;
+    }
+
+    // ---- Dodavanje grada ----
+
+    private void chooseCity() {
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        input.setHint(tr(Text.K.EXAMPLE));
+        new AlertDialog.Builder(this).setTitle(tr(Text.K.ADD_PLACE)).setView(input)
+                .setMessage(tr(Text.K.REMOVE_HINT))
+                .setPositiveButton(tr(Text.K.SEARCH), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        String q = input.getText().toString().trim();
+                        if (q.length() > 1) searchCity(q);
+                    }
+                })
+                .setNegativeButton(tr(Text.K.CANCEL), null).show();
+    }
+
+    private void searchCity(final String q) {
+        final int id = ++request;
+        stopLocation();
+        busy = true;
+        show(SLATE, "🔎", "…", tr(Text.K.SEARCHING, q), "", "");
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    final JSONArray r = new JSONObject(get(
+                            "https://geocoding-api.open-meteo.com/v1/search?count=8&language="
+                            + ("sr ro zh ar".contains(lang) ? "en" : lang) + "&name="
+                            + URLEncoder.encode(q, "UTF-8"))).optJSONArray("results");
+                    post(id, new Runnable() {
+                        @Override public void run() { pickCity(r); }
+                    });
+                } catch (final Exception e) {
+                    post(id, new Runnable() {
+                        @Override public void run() {
+                            busy = false;
+                            loadedAt = 0;
+                            show(SLATE, "📡", tr(Text.K.UNKNOWN), errorText(e), "", "");
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private void pickCity(final JSONArray r) {
+        busy = false;
+        loadedAt = 0;
+        if (r == null || r.length() == 0) {
+            show(SLATE, "🤷", tr(Text.K.NOT_FOUND), tr(Text.K.NOT_FOUND_LONG), "", "");
+            return;
+        }
+        show(SLATE, "📍", tr(Text.K.WHERE), tr(Text.K.PICK_TO_SEE), "", "");
+        String[] names = new String[r.length()];
+        for (int i = 0; i < names.length; i++) {
+            JSONObject o = r.optJSONObject(i);
+            String region = o.optString("admin1"), country = o.optString("country");
+            names[i] = o.optString("name") + (region.isEmpty() ? "" : ", " + region)
+                    + (country.isEmpty() ? "" : ", " + country);
+        }
+        new AlertDialog.Builder(this).setTitle(tr(Text.K.PICK_CITY))
+                .setItems(names, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        JSONObject o = r.optJSONObject(w);
+                        addPlace(o);
+                    }
+                }).setOnCancelListener(new DialogInterface.OnCancelListener() {
+                    @Override public void onCancel(DialogInterface d) { start(); }
+                }).show();
+    }
+
+    // ---- Jezik ----
+
+    private String tr(Text.K key, Object... args) { return Text.get(lang, key, args); }
+
+    private void chooseLanguage() {
+        new AlertDialog.Builder(this).setTitle("🌐 " + tr(Text.K.LANGUAGE))
+                .setSingleChoiceItems(Text.NAMES, Text.index(lang), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        d.dismiss();
+                        if (Text.CODES[w].equals(lang)) return;
+                        prefs.edit().putString("lang", Text.CODES[w]).apply();
+                        recreate();
+                    }
+                }).show();
+    }
+
+    // ---- Izgled ----
+
+    private void buildUi() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(24), dp(32), dp(24), dp(32));
+        icon = text(box, 88, false, 0);
+        title = text(box, 64, true, 8);
+        subtitle = text(box, 24, false, 4);
+        details = text(box, 17, false, 28);
+        details.setLineSpacing(dp(5), 1);
+        place = text(box, 16, false, 20);
+        Button refresh = button(box, tr(Text.K.REFRESH), 36);
+        refresh.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { start(); }
+        });
+        bell = button(box, "", 12);
+        bell.setTextSize(15);
+        bell.getLayoutParams().width = dp(260);
+        bell.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { notificationMenu(); }
+        });
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(box, new ViewGroup.LayoutParams(-1, -2));
+
+        tabs = new LinearLayout(this);
+        tabs.setPadding(dp(16), dp(12), dp(8), dp(8));
+        tabScroll = new HorizontalScrollView(this);
+        tabScroll.setHorizontalScrollBarEnabled(false);
+        tabScroll.addView(tabs);
+
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.addView(tabScroll, new LinearLayout.LayoutParams(-1, -2));
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // jezik je uvijek lijevo
+        TextView globe = new TextView(this);
+        globe.setText("🌐");
+        globe.setTextSize(18);
+        globe.setGravity(Gravity.CENTER);
+        globe.setContentDescription(tr(Text.K.LANGUAGE));
+        globe.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { chooseLanguage(); }
+        });
+        bottom.addView(globe, new LinearLayout.LayoutParams(dp(52), dp(48)));
+        source = text(bottom, 11, false, 0);
+        source.setTextColor(0xFFD6D6D6);
+        source.setGravity(Gravity.RIGHT);
+        source.setPadding(dp(4), 0, dp(16), 0);
+        source.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        root.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
+        setContentView(root);
+    }
+
+    private TextView text(LinearLayout box, int sp, boolean bold, int top) {
+        TextView t = new TextView(this);
+        t.setTextSize(sp);
+        t.setTextColor(Color.WHITE);
+        t.setGravity(Gravity.CENTER);
+        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(top);
+        box.addView(t, lp);
+        return t;
+    }
+
+    private Button button(LinearLayout box, String label, int top) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(17);
+        b.setTextColor(Color.WHITE);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0x26FFFFFF);
+        bg.setCornerRadius(dp(26));
+        b.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(220), dp(52));
+        lp.topMargin = dp(top);
+        box.addView(b, lp);
+        return b;
+    }
+
+    private void show(int color, String i, String t, String s, String d, String p) {
+        root.setBackgroundColor(color);
+        getWindow().setStatusBarColor(color);
+        getWindow().setNavigationBarColor(color);
+        source.setText("");
+        icon.setText(i);
+        title.setText(t);
+        subtitle.setText(s);
+        details.setText(d);
+        details.setVisibility(d.isEmpty() ? View.GONE : View.VISIBLE);
+        place.setText(p);
+        place.setVisibility(p.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+}
