@@ -9,6 +9,13 @@ A small Android app (Android 8+) that tells you whether you need an umbrella tod
 - 14 languages, English by default
 - Four gradient themes and three icon styles
 
+See [what's new](CHANGELOG.md).
+
+## Testers
+
+- **Әсемхан**: Kazakh, credited for the button text bug fix in 2.2
+- **Proxima**: Italian, no bugs found
+
 ## Build
 
 On Ubuntu:
