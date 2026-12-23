@@ -19,9 +19,23 @@ final class Text {
     }
 
     static final String DEFAULT = "en";
-    static final String[] CODES = {"en", "sr", "ro", "zh", "hi", "es", "ar", "fr", "pt", "ru", "de"};
-    static final String[] NAMES = {"English", "Srpski", "Română", "中文", "हिन्दी", "Español",
-            "العربية", "Français", "Português", "Русский", "Deutsch"};
+    static final String[] CODES = {"en", "sr", "ro", "zh", "zh-TW", "hi", "es", "ar", "fr", "pt", "ru", "de", "it", "kk"};
+    static final String[] NAMES = {"English", "Srpski", "Română", "中文（简体）", "中文（台灣）", "हिन्दी",
+            "Español", "العربية", "Français", "Português", "Русский", "Deutsch", "Italiano", "Қазақша"};
+    /** Drzave za zastavice; portugalski prevod je brazilski. */
+    private static final String[] COUNTRIES = {"GB", "RS", "RO", "CN", "TW", "IN", "ES", "SA", "FR", "BR", "RU", "DE", "IT", "KZ"};
+
+    /** Zastavica i ime svakog jezika, za izbor. */
+    static String[] choices() {
+        String[] out = new String[NAMES.length];
+        for (int i = 0; i < out.length; i++) {
+            StringBuilder s = new StringBuilder();
+            for (char c : COUNTRIES[i].toCharArray()) s.appendCodePoint(0x1F1E6 + c - 'A');
+            // Oznaka smjera drzi zastavicu lijevo i uz arapsko ime.
+            out[i] = "\u200E" + s + "   " + NAMES[i];
+        }
+        return out;
+    }
 
     static final String[][] ALL = {
         { // en
@@ -103,6 +117,26 @@ final class Text {
             "未能查看所有地点的天气预报", "%s：天气有变", "语言",
             "主题", "天空", "日落", "自然", "午夜",
             "图标", "颜色", "卡通", "彩色", "线条"
+        },
+        { // zh-TW
+            "要", "也許", "不用", "帶把傘", "會下雪，帶把傘",
+            "帶一把以防萬一", "今天不需要帶傘",
+            "%s 左右有雨", "%s 左右有雪", "降雨機率：%d%%", "降雨量：%s 毫米",
+            "氣溫：%s °C", "%d 至 %d", "風很大，穿雨衣比較好",
+            "正在查看天氣預報", "你在哪裡？", "找不到你的位置。請點上方的 + 新增城市",
+            "不知道", "請檢查網路後再試一次",
+            "天氣預報服務暫時無法使用，請稍後再試", "來源：%s",
+            "你的位置", "我的位置", "重新整理",
+            "新增地點", "例如：台北", "長按標籤即可移除地點。", "搜尋", "取消",
+            "正在搜尋：%s", "找不到", "找不到這個城市",
+            "選擇城市以查看天氣預報", "選擇城市", "要移除 %s 嗎？", "移除",
+            "通知", "%s 通知", "通知已關閉", "允許通知",
+            "未選擇地點", "變更時間", "白天天氣突變提醒：%s", "立即試用",
+            "全部關閉", "選擇地點", "允許在背景執行", "接收以下地點的通知", "完成",
+            "開啟應用程式以找到你的位置", "請在通知選單中選擇",
+            "無法查看所有地點的天氣預報", "%s：天氣有變", "語言",
+            "主題", "天空", "日落", "自然", "午夜",
+            "圖示", "顏色", "卡通", "彩色", "線條"
         },
         { // hi
             "हाँ", "शायद", "नहीं", "छाता ले जाएँ", "बर्फ़ गिरेगी, छाता ले जाएँ",
@@ -193,7 +227,7 @@ final class Text {
             "Não sei", "Verifique a internet e tente de novo",
             "O serviço de previsão está fora do ar, tente mais tarde", "Fonte: %s",
             "Sua localização", "Minha localização", "Atualizar",
-            "Adicionar um lugar", "ex.: Lisboa", "Para remover um lugar, mantenha a aba dele pressionada.", "Buscar", "Cancelar",
+            "Adicionar um lugar", "ex.: São Paulo", "Para remover um lugar, mantenha a aba dele pressionada.", "Buscar", "Cancelar",
             "Buscando: %s", "Não achei", "Não encontro essa cidade",
             "Escolha uma cidade para ver a previsão", "Escolha uma cidade", "Remover %s?", "Remover",
             "Notificação", "Notificação às %s", "Notificação desativada", "Permitir notificações",
@@ -243,6 +277,46 @@ final class Text {
             "Ich konnte die Vorhersage nicht für alle Orte prüfen", "%s: Wetteränderung", "Sprache",
             "Design", "Himmel", "Sonnenuntergang", "Natur", "Mitternacht",
             "Symbole", "Farben", "Figuren", "Bunt", "Linien"
+        },
+        { // it
+            "SÌ", "FORSE", "NO", "Prendi l'ombrello", "Nevicherà, prendi l'ombrello",
+            "Prendilo per sicurezza", "Oggi non ti serve l'ombrello",
+            "Pioggia verso %s", "Neve verso %s", "Probabilità di precipitazioni: %d%%", "Quantità: %s mm",
+            "Temperatura: %s °C", "da %d a %d", "Vento forte, meglio un impermeabile",
+            "Controllo le previsioni", "Dove sei?", "Non trovo la tua posizione. Aggiungi una città con + in alto",
+            "Non lo so", "Controlla la connessione a internet e riprova",
+            "Il servizio meteo non funziona al momento, riprova più tardi", "Fonte: %s",
+            "La tua posizione", "La mia posizione", "Aggiorna",
+            "Aggiungi un luogo", "es. Roma", "Per rimuovere un luogo, tieni premuta la sua scheda.", "Cerca", "Annulla",
+            "Cerco: %s", "Non trovata", "Non trovo questa città",
+            "Scegli una città per vedere le previsioni", "Scegli una città", "Rimuovere %s?", "Rimuovi",
+            "Notifica", "Notifica alle %s", "Notifica disattivata", "Consenti le notifiche",
+            "Nessun luogo scelto", "Cambia orario", "Cambiamenti improvvisi durante il giorno: %s", "Prova ora",
+            "Disattiva tutto", "Scegli i luoghi", "Consenti l'attività in background", "Notifiche per", "Fatto",
+            "Apri l'app per trovare la tua posizione", "Sceglili nel menu delle notifiche",
+            "Non sono riuscito a controllare le previsioni per tutti i luoghi", "%s: il tempo cambia", "Lingua",
+            "Tema", "Cielo", "Tramonto", "Natura", "Mezzanotte",
+            "Icone", "Colori", "Personaggi", "A colori", "Linee"
+        },
+        { // kk
+            "ИӘ", "МҮМКІН", "ЖОҚ", "Қолшатыр ал", "Қар жауады, қолшатыр ал",
+            "Қолшатырды қалай болғанда да ала шық", "Бүгін қолшатыр керек емес",
+            "Жаңбыр, шамамен %s", "Қар, шамамен %s", "Жауын-шашын ықтималдығы: %d%%", "Мөлшері: %s мм",
+            "Температура: %s °C", "%d … %d", "Жел қатты, жаңбырдан қорғайтын плащ дұрыс",
+            "Ауа райы болжамын тексеріп жатырмын", "Сен қайдасың?", "Орналасқан жеріңді таба алмадым. Жоғарыдағы + арқылы қала қос",
+            "Білмеймін", "Интернетті тексеріп, қайталап көр",
+            "Болжам қызметі қазір жұмыс істемейді, кейінірек қайталап көр", "Дереккөз: %s",
+            "Сенің орналасқан жерің", "Менің орным", "Жаңарту",
+            "Орын қосу", "мысалы, Алматы", "Орынды жою үшін оның қойындысын басып тұр.", "Іздеу", "Бас тарту",
+            "Іздеп жатырмын: %s", "Табылмады", "Бұл қаланы таба алмадым",
+            "Болжамды көру үшін қала таңда", "Қала таңда", "%s жойылсын ба?", "Жою",
+            "Хабарландыру", "Хабарландыру уақыты: %s", "Хабарландыру өшірулі", "Хабарландыруларға рұқсат беру",
+            "Орын таңдалмаған", "Уақытты өзгерту", "Күн ішіндегі күрт өзгерістер: %s", "Қазір тексеріп көру",
+            "Барлығын өшіру", "Орындарды таңдау", "Фондық режимде жұмыс істеуге рұқсат беру", "Хабарландыру алатын орындар", "Дайын",
+            "Орныңды анықтау үшін қолданбаны аш", "Оларды хабарландыру мәзірінен таңда",
+            "Барлық орынның болжамын тексере алмадым", "%s: ауа райы өзгереді", "Тіл",
+            "Тақырып", "Аспан", "Күн батуы", "Табиғат", "Түн ортасы",
+            "Белгішелер", "Түстер", "Кейіпкерлер", "Түрлі түсті", "Сызықтар"
         }
     };
 
@@ -264,7 +338,7 @@ final class Text {
     /** Decimalni zarez ili tacka. */
     static String decimal(String lang, double v) {
         String s = String.format(Locale.ROOT, "%.1f", v);
-        return lang.equals("en") || lang.equals("zh") || lang.equals("hi") || lang.equals("ar")
+        return lang.equals("en") || lang.startsWith("zh") || lang.equals("hi") || lang.equals("ar")
                 ? s : s.replace('.', ',');
     }
 }

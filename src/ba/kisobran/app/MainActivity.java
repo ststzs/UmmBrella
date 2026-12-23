@@ -688,7 +688,7 @@ public class MainActivity extends Activity {
                 try {
                     final JSONArray r = new JSONObject(get(
                             "https://geocoding-api.open-meteo.com/v1/search?count=8&language="
-                            + ("sr ro zh ar".contains(lang) ? "en" : lang) + "&name="
+                            + ("sr ro zh-TW ar kk".contains(lang) ? "en" : lang) + "&name="
                             + URLEncoder.encode(q, "UTF-8"))).optJSONArray("results");
                     post(id, new Runnable() {
                         @Override public void run() { pickCity(r); }
@@ -738,7 +738,7 @@ public class MainActivity extends Activity {
 
     private void chooseLanguage() {
         new AlertDialog.Builder(this).setTitle(tr(Text.K.LANGUAGE)).setIcon(R.drawable.ic_language)
-                .setSingleChoiceItems(Text.NAMES, Text.index(lang), new DialogInterface.OnClickListener() {
+                .setSingleChoiceItems(Text.choices(), Text.index(lang), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         d.dismiss();
                         if (Text.CODES[w].equals(lang)) return;
