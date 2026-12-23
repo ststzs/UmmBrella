@@ -37,16 +37,18 @@ import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.widget.TimePicker;
 
 import org.json.JSONArray;
@@ -74,9 +76,13 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
     private String lang;
-    private Button bell;
+    private ImageView bell, pullIcon;
+    private ScrollView scroll;
     private GestureDetector swipes;
     private boolean onTabs;
+    /** Povlacenje nadolje za osvjezavanje. */
+    private boolean canPull, pulling;
+    private float pullX, pullY, pulled;
     private LinearLayout root, tabs, content;
     private HorizontalScrollView tabScroll;
     private ImageView icon;
@@ -449,11 +455,19 @@ public class MainActivity extends Activity {
         requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2);
     }
 
+    /** Ikonica nema natpis, pa se novo stanje kratko ispise. */
+    private void sayBell() {
+        Toast.makeText(this, Reminder.label(this), Toast.LENGTH_SHORT).show();
+    }
+
     private void notificationMenu() {
         if (!Reminder.enabled(this)) {
             Reminder.set(this, true, Reminder.minutes(this));
             updateBell();
-            if (Reminder.allowed(this)) return;
+            if (Reminder.allowed(this)) {
+                sayBell();
+                return;
+            }
         }
         if (!Reminder.allowed(this)) {
             startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -465,7 +479,7 @@ public class MainActivity extends Activity {
                 .isIgnoringBatteryOptimizations(getPackageName());
         String[] items = {tr(Text.K.CHANGE_TIME), tr(Text.K.SUDDEN, tr(watching ? Text.K.YES : Text.K.NO)),
                 tr(Text.K.TRY_NOW), tr(Text.K.TURN_OFF), tr(Text.K.CHOOSE_PLACES), tr(Text.K.BACKGROUND)};
-        new AlertDialog.Builder(this).setTitle(tr(Text.K.NOTIFICATION))
+        new AlertDialog.Builder(this).setTitle(Reminder.label(this))
                 .setItems(restricted ? items : Arrays.copyOf(items, 5), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         if (w == 0) pickTime();
@@ -476,6 +490,7 @@ public class MainActivity extends Activity {
                         else if (w == 3) {
                             Reminder.set(MainActivity.this, false, Reminder.minutes(MainActivity.this));
                             updateBell();
+                            sayBell();
                         } else if (w == 4) choosePlaces();
                         else allowBackground();
                     }
@@ -568,6 +583,52 @@ public class MainActivity extends Activity {
         content.animate().translationX(0).alpha(1).setDuration(180);
     }
 
+    private void refresh() {
+        if (!busy) start(true);
+    }
+
+    /** Vraca true dok prst povlaci sadrzaj nadolje; tada ostatak ekrana ne dobija dodir. */
+    private boolean pull(MotionEvent e) {
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            int[] at = new int[2];
+            scroll.getLocationInWindow(at);
+            pulling = false;
+            pullX = e.getX();
+            pullY = e.getY();
+            canPull = !busy && scroll.getScrollY() == 0
+                    && pullY >= at[1] && pullY < at[1] + scroll.getHeight();
+            return false;
+        }
+        if (!canPull) return false;
+        float dx = e.getX() - pullX, dy = e.getY() - pullY;
+        if (action == MotionEvent.ACTION_MOVE) {
+            if (!pulling) {
+                int slop = ViewConfiguration.get(this).getScaledTouchSlop();
+                if (Math.abs(dx) > slop && Math.abs(dx) >= Math.abs(dy) || dy < -slop) canPull = false;
+                if (!canPull || dy <= slop) return false;
+                pulling = true;
+                MotionEvent cancel = MotionEvent.obtain(e);
+                cancel.setAction(MotionEvent.ACTION_CANCEL);
+                swipes.onTouchEvent(cancel);
+                super.dispatchTouchEvent(cancel);
+                cancel.recycle();
+            }
+            pulled = Math.max(0, Math.min(1.3f, dy / dp(150))); // 1 je dovoljno za osvjezavanje
+            content.setTranslationY(pulled * dp(60));
+            pullIcon.setAlpha(Math.min(1, pulled) * (pulled >= 1 ? 1 : 0.6f));
+            pullIcon.setRotation(pulled * 270);
+            return true;
+        }
+        if (!pulling) return false;
+        // Podignut prst; drugi prst ili prekid samo vracaju sadrzaj.
+        canPull = pulling = false;
+        content.animate().translationY(0).setDuration(200);
+        pullIcon.animate().alpha(0).setDuration(200);
+        if (action == MotionEvent.ACTION_UP && pulled >= 1) refresh();
+        return true;
+    }
+
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
             int[] at = new int[2];
@@ -575,6 +636,7 @@ public class MainActivity extends Activity {
             // Red s tabovima ima svoje povlacenje.
             onTabs = e.getY() >= at[1] && e.getY() < at[1] + tabScroll.getHeight();
         }
+        if (pull(e)) return true;
         // Poslije povlacenja ponisti dodir, da se dugme ispod prsta ne klikne.
         if (swipes.onTouchEvent(e)) e.setAction(MotionEvent.ACTION_CANCEL);
         return super.dispatchTouchEvent(e);
@@ -769,17 +831,12 @@ public class MainActivity extends Activity {
         details = text(box, 17, false, 28);
         details.setLineSpacing(dp(5), 1);
         place = text(box, 16, false, 20);
-        Button refresh = button(box, tr(Text.K.REFRESH), 36);
-        refresh.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { start(true); }
+        // Povlacenje nije dostupno uz citac ekrana, pa se osvjezava i dodirom na ikonicu.
+        icon.setContentDescription(tr(Text.K.REFRESH));
+        icon.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { refresh(); }
         });
-        bell = button(box, "", 12);
-        bell.setTextSize(15);
-        bell.setMinWidth(dp(260));
-        bell.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { notificationMenu(); }
-        });
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.addView(box, new ViewGroup.LayoutParams(-1, -2));
 
@@ -792,13 +849,25 @@ public class MainActivity extends Activity {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.addView(tabScroll, new LinearLayout.LayoutParams(-1, -2));
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        FrameLayout middle = new FrameLayout(this);
+        middle.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        pullIcon = new ImageView(this);
+        pullIcon.setImageResource(R.drawable.ic_refresh);
+        pullIcon.setAlpha(0f);
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        at.topMargin = dp(16);
+        middle.addView(pullIcon, at);
+        root.addView(middle, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout bottom = new LinearLayout(this);
         bottom.setGravity(Gravity.BOTTOM);
         bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // ikonice su uvijek lijevo
         LinearLayout icons = new LinearLayout(this);
         icons.setOrientation(LinearLayout.VERTICAL);
+        bell = cornerIcon(icons, R.drawable.ic_bell, Text.K.NOTIFICATION);
+        bell.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { notificationMenu(); }
+        });
         cornerIcon(icons, R.drawable.ic_theme, Text.K.THEME).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { chooseTheme(); }
         });
@@ -829,8 +898,9 @@ public class MainActivity extends Activity {
     }
 
     private void updateBell() {
-        bell.setText(withIcon(Reminder.active(this) ? R.drawable.ic_bell : R.drawable.ic_bell_off,
-                Reminder.label(this), bell));
+        bell.setImageResource(Reminder.active(this) ? R.drawable.ic_bell : R.drawable.ic_bell_off);
+        bell.setContentDescription(Reminder.label(this));
+        bell.setTooltipText(Reminder.label(this));
     }
 
     /** Ikonica visine reda ispred teksta. */
@@ -864,26 +934,6 @@ public class MainActivity extends Activity {
         lp.topMargin = dp(top);
         box.addView(t, lp);
         return t;
-    }
-
-    private Button button(LinearLayout box, String label, int top) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setAllCaps(false);
-        b.setTextSize(17);
-        b.setTextColor(Color.WHITE);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0x26FFFFFF);
-        bg.setCornerRadius(dp(26));
-        b.setBackground(bg);
-        // Dugme raste sa tekstom, jer su neki prevodi i slova na telefonu veci.
-        b.setMinWidth(dp(220));
-        b.setMinHeight(dp(52));
-        b.setPadding(dp(22), dp(10), dp(22), dp(10));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-        lp.topMargin = dp(top);
-        box.addView(b, lp);
-        return b;
     }
 
     /** Stilovi ikonica, za svaki odgovor (NO, MAYBE, YES). Prvi je pocetni. */

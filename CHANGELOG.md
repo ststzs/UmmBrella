@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3
+
+- Notifications moved to a small bell icon above the theme icon; the bell is crossed out when notifications are off
+- Pull down to refresh, instead of the refresh button
+
 ## 2.2
 
 ### New
