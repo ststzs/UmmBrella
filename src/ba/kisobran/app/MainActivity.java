@@ -32,6 +32,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -622,7 +623,7 @@ public class MainActivity extends Activity {
     private String tr(Text.K key, Object... args) { return Text.get(lang, key, args); }
 
     private void chooseLanguage() {
-        new AlertDialog.Builder(this).setTitle("🌐 " + tr(Text.K.LANGUAGE))
+        new AlertDialog.Builder(this).setTitle(tr(Text.K.LANGUAGE)).setIcon(R.drawable.ic_language)
                 .setSingleChoiceItems(Text.NAMES, Text.index(lang), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         d.dismiss();
@@ -674,15 +675,14 @@ public class MainActivity extends Activity {
         LinearLayout bottom = new LinearLayout(this);
         bottom.setGravity(Gravity.CENTER_VERTICAL);
         bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // jezik je uvijek lijevo
-        TextView globe = new TextView(this);
-        globe.setText("🌐");
-        globe.setTextSize(18);
-        globe.setGravity(Gravity.CENTER);
-        globe.setContentDescription(tr(Text.K.LANGUAGE));
-        globe.setOnClickListener(new View.OnClickListener() {
+        ImageView language = new ImageView(this);
+        language.setImageResource(R.drawable.ic_language);
+        language.setScaleType(ImageView.ScaleType.CENTER);
+        language.setContentDescription(tr(Text.K.LANGUAGE));
+        language.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { chooseLanguage(); }
         });
-        bottom.addView(globe, new LinearLayout.LayoutParams(dp(52), dp(48)));
+        bottom.addView(language, new LinearLayout.LayoutParams(dp(52), dp(48)));
         source = text(bottom, 11, false, 0);
         source.setTextColor(0xFFD6D6D6);
         source.setGravity(Gravity.RIGHT);
