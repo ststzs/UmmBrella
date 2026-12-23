@@ -64,7 +64,7 @@ final class Updater {
 
     // ---- Sta je zapamceno ----
 
-    private static String installed(Context c) {
+    static String installed(Context c) {
         try {
             return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
         } catch (PackageManager.NameNotFoundException e) {
@@ -128,8 +128,8 @@ final class Updater {
 
     // ---- Pozivi iz aplikacije ----
 
-    /** Odgovor GitHuba o zadnjem releasu. */
-    void found(String json) {
+    /** Odgovor GitHuba o zadnjem releasu; false ako nije razumljiv. */
+    boolean found(String json) {
         JSONObject u = null;
         try {
             JSONObject release = new JSONObject(json);
@@ -145,14 +145,15 @@ final class Updater {
             }
             if (u == null || !Update.newer(tag, installed(a))) u = null; // release bez APK-a se ne nudi
         } catch (JSONException e) {
-            return; // neocekivan odgovor
+            return false;
         }
-        if (dialog != null) return; // korisnik je vec u ovom prozoru
+        if (dialog != null) return true; // korisnik je vec u ovom prozoru
         update = u;
         prefs.edit().putString("update", u == null ? "" : u.toString()).commit();
         clean(a);
         a.updateIcon();
         if (u != null && !a.occupied() && !snoozed(System.currentTimeMillis())) open();
+        return true;
     }
 
     /** Pri otvaranju aplikacije: ako je APK vec preuzet, ponudi instalaciju. */

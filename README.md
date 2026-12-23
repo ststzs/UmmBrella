@@ -8,7 +8,7 @@ A small Android app (Android 8+) that tells you whether you need an umbrella tod
 - A daily notification (07:00 by default) when you need an umbrella, plus alerts when the forecast suddenly turns to rain
 - Checks GitHub for a new version when you open it and every 15 minutes while it is open, and downloads and installs new versions from inside the app
 - 14 languages, English by default
-- Four animated backgrounds that follow the weather, four gradient themes (Sunset by default) and three icon styles
+- Four animated backgrounds that follow the weather, four gradient themes (Sunset by default) and three icon styles, the same everywhere or different for each place
 
 See [what's new](CHANGELOG.md).
 

@@ -44,6 +44,7 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ImageSpan;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.HapticFeedbackConstants;
 import android.view.Gravity;
@@ -55,6 +56,7 @@ import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 import android.widget.Button;
 import android.widget.EditText;
@@ -121,12 +123,9 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("p", MODE_PRIVATE);
         askedPermission = state != null && state.getBoolean("asked");
         lang = Reminder.lang(this); // prije svega sto pise u postavke
-        theme = Palette.valid(prefs.getInt("theme", Palette.DEFAULT));
-        scene = new Scene(Scene.valid(prefs.getInt("scene", Scene.ORDER[0])), 0.3f);
-        sceneStyle = Scene.valid(prefs.getInt("scene", Scene.ORDER[0]));
-        icons = prefs.getInt("icons", 0);
-        if (icons < 0 || icons >= ICONS.length) icons = 0;
         loadPlaces();
+        look(selected);
+        scene = new Scene(sceneStyle, 0.3f);
         buildUi();
         updater = new Updater(this);
         drawHeader();
@@ -186,8 +185,8 @@ public class MainActivity extends Activity {
     private void checkUpdate() {
         ui.removeCallbacks(checkAgain);
         ui.postDelayed(checkAgain, Update.CHECK_MS + 1000);
-        if (checkingUpdate || !Update.due(prefs.getLong("updateChecked", 0), System.currentTimeMillis(),
-                Update.CHECK_MS)) return;
+        if (checkingUpdate || (!asked && !Update.due(prefs.getLong("updateChecked", 0), System.currentTimeMillis(),
+                Update.CHECK_MS))) return;
         checkingUpdate = true;
         new Thread(new Runnable() {
             @Override public void run() {
@@ -203,16 +202,27 @@ public class MainActivity extends Activity {
                 ui.post(new Runnable() {
                     @Override public void run() {
                         checkingUpdate = false;
-                        if (found != null) offerUpdate(found);
+                        answerCheck(found != null && offerUpdate(found));
                     }
                 });
             }
         }).start();
     }
 
-    private void offerUpdate(String json) {
+    /** Korisnik je sam trazio provjeru, pa mu se kaze i kad nema nista novo. */
+    private boolean asked;
+
+    private void answerCheck(boolean ok) {
+        if (!asked) return;
+        asked = false;
+        if (checkResult == null || isFinishing()) return; // prozor je zatvoren
+        checkResult.setText(!ok ? tr(Text.K.CHECK_FAILED) : updater.available() ? updater.title() : tr(Text.K.LATEST));
+        if (ok && updater.available()) updater.open();
+    }
+
+    private boolean offerUpdate(String json) {
         prefs.edit().putLong("updateChecked", System.currentTimeMillis()).apply();
-        if (!isFinishing()) updater.found(json);
+        return !isFinishing() && updater.found(json);
     }
 
     /** Ikonica iznad zvonca dok god postoji novija verzija; tackica znaci da je vec preuzeta. */
@@ -275,7 +285,7 @@ public class MainActivity extends Activity {
             @Override public void onAnimationEnd(Animator v) {
                 if (motion != a) return; // prekinuta, vec je na redu druga
                 stopMotion();
-                icon.setImageResource(icon(f));
+                icon.setImageResource(icon(f, icons));
             }
         });
         motion = a;
@@ -484,7 +494,7 @@ public class MainActivity extends Activity {
         loadedAt = l.at;
         Reminder.seen(this, l.lat, l.lon, f.answer);
         scene.weather(f);
-        show(f.answer, icon(f), f.title(lang), f.subtitle(lang), f.details(lang));
+        show(f.answer, icon(f, icons), f.title(lang), f.subtitle(lang), f.details(lang));
         drawHeader();
         if (f.blizzard()) title.setTextSize(36); // duza rijec od DA i NE
         source.setText(tr(Text.K.SOURCE, f.source));
@@ -723,7 +733,7 @@ public class MainActivity extends Activity {
             final int index = i;
             boolean on = i < 0 ? Reminder.here(this) : places.optJSONObject(i).optBoolean("notify", true);
             Loaded l = known(i);
-            toggle(body, l == null ? R.drawable.ic_place : icon(l.forecast), placeName(i),
+            toggle(body, l == null ? R.drawable.ic_place : icon(l.forecast, chosen(i, "icons")), placeName(i),
                     i < 0 && !placeName(i).equals(tr(Text.K.MY_LOCATION)) ? tr(Text.K.MY_LOCATION) : "", on, new Toggled() {
                         @Override public void set(boolean checked) {
                             if (index < 0) {
@@ -943,6 +953,7 @@ public class MainActivity extends Activity {
         move = QUICK;
         moveFrom = index < selected ? -1 : 1;
         selected = index;
+        applyLook();
         askedPermission = false;
         savePlaces();
         drawHeader();
@@ -1126,7 +1137,7 @@ public class MainActivity extends Activity {
             final int index = i;
             Loaded l = known(i);
             Forecast f = l == null ? null : l.forecast;
-            LinearLayout row = row(menuRows, f == null ? R.drawable.ic_place : icon(f), f == null ? 24 : 40, placeName(i),
+            LinearLayout row = row(menuRows, f == null ? R.drawable.ic_place : icon(f, chosen(i, "icons")), f == null ? 24 : 40, placeName(i),
                     i < 0 ? (placeName(i).equals(tr(Text.K.MY_LOCATION)) ? "" : tr(Text.K.MY_LOCATION))
                             : f == null ? "" : f.weather(lang), i < 0);
             if (i == selected) row.setBackground(rounded(0x33FFFFFF, 16));
@@ -1468,7 +1479,7 @@ public class MainActivity extends Activity {
         content = box;
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
-        box.setPadding(dp(24), dp(32), dp(24), dp(32));
+        box.setPadding(dp(24), dp(32), dp(24), dp(120)); // sadrzaj iznad crteza u dnu
         box.setClipChildren(false); // ikonica pri ulasku izlazi iz svog okvira
         icon = new ImageView(this);
         box.addView(icon, new LinearLayout.LayoutParams(dp(136), dp(136)));
@@ -1521,43 +1532,32 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         at.topMargin = dp(16);
         middle.addView(pullIcon, at);
-        root.addView(middle, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout under = new LinearLayout(this);
+        under.setOrientation(LinearLayout.VERTICAL);
+        under.addView(middle, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout bottom = new LinearLayout(this);
         bottom.setGravity(Gravity.BOTTOM);
         bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // ikonice su uvijek lijevo
-        LinearLayout icons = new LinearLayout(this);
-        corner = icons;
-        icons.setOrientation(LinearLayout.VERTICAL);
-        newVersion = cornerIcon(icons, R.drawable.ic_update, Text.K.DOWNLOAD);
-        newVersion.setVisibility(View.GONE);
-        newVersion.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { updater.open(); }
-        });
-        bell = cornerIcon(icons, R.drawable.ic_bell, Text.K.NOTIFICATION);
-        bell.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { notificationMenu(); }
-        });
-        cornerIcon(icons, R.drawable.ic_theme, Text.K.THEME).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { chooseTheme(); }
-        });
-        cornerIcon(icons, R.drawable.ic_language, Text.K.LANGUAGE).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { chooseLanguage(); }
-        });
-        LinearLayout.LayoutParams iconsAt = new LinearLayout.LayoutParams(-2, -2);
-        iconsAt.leftMargin = iconsAt.bottomMargin = dp(4);
-        bottom.addView(icons, iconsAt);
         source = text(bottom, 11, false, 0);
         source.setTextColor(0xFFE6E6E6);
         source.setGravity(Gravity.RIGHT);
-        source.setPadding(dp(8), dp(3), dp(8), dp(4));
+        source.setPadding(dp(6), dp(3), dp(6), dp(4));
         bottom.removeView(source);
         FrameLayout right = new FrameLayout(this);
         FrameLayout.LayoutParams sourceAt = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
-        sourceAt.setMargins(dp(4), 0, dp(8), dp(12));
+        sourceAt.setMargins(dp(3), 0, dp(5), dp(12));
         right.addView(source, sourceAt);
         bottom.addView(right, new LinearLayout.LayoutParams(0, -2, 1));
-        root.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
+        bottom.setMinimumHeight(dp(56));
+        bottom.setPadding(dp(56), 0, 0, 0); // mjesto za dugme s tri crte
+        under.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
+        FrameLayout rest = new FrameLayout(this);
+        rest.addView(under, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams cornerAt = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.LEFT);
+        cornerAt.leftMargin = cornerAt.bottomMargin = dp(4);
+        rest.addView(buildCorner(), cornerAt); // iznad sadrzaja, pa ga otvaranje ne pomjera
+        root.addView(rest, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
         background = gradient(theme, shownMood);
         painted = Palette.COLORS[theme][shownMood].clone();
@@ -1572,6 +1572,115 @@ public class MainActivity extends Activity {
                 if (Math.abs(dx) < dp(64) || Math.abs(dx) < 1.5f * Math.abs(dy)) return false;
                 swipe(dx < 0 ? 1 : -1);
                 return true;
+            }
+        });
+    }
+
+    // ---- Postavke dolje lijevo ----
+
+    /** Ikonica za novu verziju je uvijek vidljiva, ostale otkriva dugme s tri crte. */
+    private View buildCorner() {
+        corner = new LinearLayout(this);
+        corner.setOrientation(LinearLayout.VERTICAL);
+        corner.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        newVersion = cornerIcon(corner, R.drawable.ic_update, Text.K.DOWNLOAD);
+        newVersion.setVisibility(View.GONE);
+        newVersion.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { updater.open(); }
+        });
+        tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.VERTICAL);
+        tools.setGravity(Gravity.BOTTOM);
+        cornerIcon(tools, R.drawable.ic_info, Text.K.ABOUT).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { about(); }
+        });
+        bell = cornerIcon(tools, R.drawable.ic_bell, Text.K.NOTIFICATION);
+        bell.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { notificationMenu(); }
+        });
+        cornerIcon(tools, R.drawable.ic_theme, Text.K.THEME).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { chooseTheme(); }
+        });
+        cornerIcon(tools, R.drawable.ic_language, Text.K.LANGUAGE).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { chooseLanguage(); }
+        });
+        corner.addView(tools, new LinearLayout.LayoutParams(-2, 0));
+        lines = new MenuIcon(dp(24));
+        ImageView button = cornerIcon(corner, R.drawable.ic_info, Text.K.SETTINGS);
+        button.setImageDrawable(lines);
+        button.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openTools(!toolsOpen); }
+        });
+        toolsOpen = prefs.getBoolean("toolsOpen", false);
+        unfold(toolsOpen ? 1 : 0);
+        return corner;
+    }
+
+    private LinearLayout tools;
+    private MenuIcon lines;
+    private boolean toolsOpen;
+    /** Dokle su postavke otvorene, od 0 do 1. */
+    private float unfolded;
+    private ValueAnimator unfolding;
+
+    private void openTools(boolean open) {
+        toolsOpen = open;
+        prefs.edit().putBoolean("toolsOpen", open).apply();
+        if (unfolding != null) unfolding.cancel(); // nastavi odatle gdje je stalo
+        unfolding = ValueAnimator.ofFloat(unfolded, open ? 1 : 0).setDuration(320);
+        unfolding.setInterpolator(new AccelerateDecelerateInterpolator());
+        unfolding.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(ValueAnimator v) { unfold((Float) v.getAnimatedValue()); }
+        });
+        unfolding.start();
+    }
+
+    private void unfold(float x) {
+        unfolded = x;
+        int n = tools.getChildCount();
+        tools.setVisibility(x == 0 ? View.GONE : View.VISIBLE);
+        tools.getLayoutParams().height = Math.round(dp(48) * n * x);
+        tools.requestLayout();
+        for (int i = 0; i < n; i++) { // prvo izadje ona najblize dugmetu
+            float k = Math.max(0, Math.min(1, x * 1.8f - (n - 1 - i) * 0.8f / (n - 1)));
+            View v = tools.getChildAt(i);
+            v.setAlpha(k);
+            v.setScaleX(0.6f + 0.4f * k);
+            v.setScaleY(0.6f + 0.4f * k);
+        }
+        lines.open(x);
+        backdrop();
+    }
+
+    private void backdrop() {
+        int alpha = Math.round((sceneStyle == Scene.NONE ? 0 : 0x59) * (1 - unfolded) + 0xB3 * unfolded);
+        corner.setBackground(rounded(alpha << 24, 24));
+    }
+
+    // ---- O aplikaciji ----
+
+    private TextView checkResult;
+
+    private void about() {
+        LinearLayout body = openPanel(R.drawable.ic_info, Text.K.ABOUT, true, new Runnable() {
+            @Override public void run() { checkResult = null; }
+        });
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(84), dp(84));
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        body.addView(logo, lp);
+        text(body, 22, true, 8).setText(getString(R.string.app_name));
+        text(body, 16, false, 2).setText(tr(Text.K.VERSION, Updater.installed(this)));
+        LinearLayout row = panelRow(body, R.drawable.ic_refresh, tr(Text.K.CHECK_NEW), " ");
+        ((LinearLayout.LayoutParams) row.getLayoutParams()).topMargin = dp(16);
+        checkResult = (TextView) ((LinearLayout) row.getChildAt(1)).getChildAt(1);
+        checkResult.setText(updater.available() ? updater.title() : tr(Text.K.CHECK_NEW_INFO));
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                checkResult.setText(tr(Text.K.LOOKING));
+                asked = true;
+                checkUpdate();
             }
         });
     }
@@ -1627,7 +1736,7 @@ public class MainActivity extends Activity {
             {R.drawable.ic_flat_cloud, R.drawable.ic_flat_snow, R.drawable.ic_flat_thunder, R.drawable.ic_flat_blizzard},
             {R.drawable.ic_line_cloud, R.drawable.ic_line_snow, R.drawable.ic_line_thunder, R.drawable.ic_line_blizzard}};
 
-    private int icon(Forecast f) {
+    private static int icon(Forecast f, int icons) {
         int[] w = WEATHER[icons];
         switch (f.state) {
             case CLOUDY: case FOG: return w[0];
@@ -1705,19 +1814,93 @@ public class MainActivity extends Activity {
         for (TextView t : new TextView[]{title, subtitle, details}) {
             t.setShadowLayer(on ? dp(5) : 0, 0, on ? dp(1) : 0, 0x99000000);
         }
-        corner.setBackground(on ? rounded(0x59000000, 24) : null);
+        backdrop();
         source.setBackground(on ? rounded(0x59000000, 10) : null);
+    }
+
+    // ---- Izgled, zajednicki ili za svako mjesto posebno ----
+
+    private boolean sameLook() { return prefs.getBoolean("sameLook", true); }
+
+    /** Izbor za mjesto: "theme", "scene" ili "icons". Mjesto bez svog izbora prati zajednicki. */
+    private int chosen(int index, String what) {
+        int all = prefs.getInt(what, what.equals("theme") ? Palette.DEFAULT : what.equals("scene") ? Scene.ORDER[0] : 0);
+        int v = sameLook() ? all : index < 0 ? prefs.getInt("here_" + what, all)
+                : places.optJSONObject(index).optInt(what, all);
+        if (what.equals("theme")) return Palette.valid(v);
+        if (what.equals("scene")) return Scene.valid(v);
+        return v < 0 || v >= ICONS.length ? 0 : v;
+    }
+
+    private void choose(String what, int value) {
+        if (sameLook()) {
+            prefs.edit().putInt(what, value).apply();
+        } else if (selected < 0) {
+            prefs.edit().putInt("here_" + what, value).apply();
+        } else {
+            try {
+                places.optJSONObject(selected).put(what, value);
+            } catch (JSONException ignored) { } // cijeli broj je uvijek ispravan
+            savePlaces();
+        }
+    }
+
+    private void look(int index) {
+        theme = chosen(index, "theme");
+        sceneStyle = chosen(index, "scene");
+        icons = chosen(index, "icons");
+    }
+
+    /** Prikazi izgled izabranog mjesta, s istim blagim prelazom boja. */
+    private void applyLook() {
+        int oldTheme = theme, oldScene = sceneStyle;
+        look(selected);
+        if (theme != oldTheme) {
+            background.setOrientation(gradient(theme, shownMood).getOrientation());
+            fadeColors();
+        }
+        if (sceneStyle != oldScene) {
+            scene.style(sceneStyle);
+            readable();
+        }
+    }
+
+    /** Isto mjesto, novi izgled: osvjezi ikonicu bez animacije i boje otvorenog prozora. */
+    private void redraw() {
+        Loaded l = loaded.get(cacheKey(selected));
+        if (!busy && loadedAt != 0 && l != null) {
+            move = NONE;
+            render(l);
+        }
+        if (panel != null) dress(panel);
     }
 
     // ---- Teme ----
 
     /** Prozor ostaje otvoren, pa se izbor odmah vidi i iza njega. */
     private void chooseTheme() {
-        fillThemes(openPanel(R.drawable.ic_theme, Text.K.THEME, true, null));
+        LinearLayout body = openPanel(R.drawable.ic_theme, Text.K.THEME, true, null);
+        final LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        if (places.length() > 0) {
+            toggle(body, R.drawable.ic_place, tr(Text.K.SAME_LOOK), tr(Text.K.SAME_LOOK_INFO), sameLook(), new Toggled() {
+                @Override public void set(boolean on) {
+                    prefs.edit().putBoolean("sameLook", on).apply();
+                    applyLook();
+                    redraw();
+                    fillThemes(list);
+                }
+            });
+        }
+        body.addView(list, new LinearLayout.LayoutParams(-1, -2));
+        fillThemes(list);
     }
 
     private void fillThemes(final LinearLayout list) {
         list.removeAllViews();
+        // Kad svako mjesto ima svoj izgled, pise za koje se bira.
+        panelStatus.setText(sameLook() ? "" : placeName(selected));
+        panelStatus.setVisibility(sameLook() ? View.GONE : View.VISIBLE);
         heading(list, Text.K.ICONS);
         LinearLayout styles = new LinearLayout(this);
         for (int i = 0; i < ICONS.length; i++) {
@@ -1733,15 +1916,12 @@ public class MainActivity extends Activity {
             }
             TextView name = text(card, 13, i == icons, 2);
             name.setText(tr(ICON_NAMES[i]));
+            oneLine(name);
             card.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     icons = index;
-                    prefs.edit().putInt("icons", icons).apply();
-                    Loaded l = loaded.get(cacheKey(selected));
-                    if (!busy && loadedAt != 0 && l != null) {
-                        move = NONE;
-                        render(l);
-                    }
+                    choose("icons", icons);
+                    redraw();
                     fillThemes(list);
                 }
             });
@@ -1783,7 +1963,7 @@ public class MainActivity extends Activity {
                 @Override public void onClick(View v) {
                     if (index == theme) return;
                     theme = index;
-                    prefs.edit().putInt("theme", theme).apply();
+                    choose("theme", theme);
                     background.setOrientation(gradient(theme, shownMood).getOrientation());
                     fadeColors();
                     if (panel != null) dress(panel);
@@ -1794,6 +1974,14 @@ public class MainActivity extends Activity {
             itemSize.bottomMargin = dp(6);
             list.addView(item, itemSize);
         }
+    }
+
+    /** Duza rijec se malo smanji umjesto da se prelomi. */
+    private void oneLine(TextView t) {
+        t.setMaxLines(1);
+        t.getLayoutParams().width = -1;
+        t.getLayoutParams().height = dp(20);
+        t.setAutoSizeTextTypeUniformWithConfiguration(8, 13, 1, TypedValue.COMPLEX_UNIT_SP);
     }
 
     private View sceneCard(final LinearLayout list, final int style) {
@@ -1815,11 +2003,12 @@ public class MainActivity extends Activity {
         card.addView(v, new LinearLayout.LayoutParams(-1, dp(112)));
         TextView name = text(card, 13, style == sceneStyle, 6);
         name.setText(tr(Scene.NAMES[style]));
+        oneLine(name);
         card.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (style == sceneStyle) return;
                 sceneStyle = style;
-                prefs.edit().putInt("scene", style).apply();
+                choose("scene", style);
                 scene.style(style);
                 readable();
                 fillThemes(list);
