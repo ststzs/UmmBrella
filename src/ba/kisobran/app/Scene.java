@@ -74,6 +74,20 @@ final class Scene extends Drawable {
         invalidateSelf();
     }
 
+    private Glass.Source glass;
+
+    /** Stakla iznad pozadine prate svaku njenu promjenu. */
+    void glass(Glass.Source glass) { this.glass = glass; }
+
+    @Override public void invalidateSelf() {
+        super.invalidateSelf();
+        if (glass != null) glass.changed();
+    }
+
+    @Override protected void onBoundsChange(android.graphics.Rect bounds) {
+        if (glass != null) glass.changed();
+    }
+
     void colors(int top, int bottom) {
         a = top;
         b = bottom;
@@ -413,7 +427,7 @@ final class Scene extends Drawable {
     // ---- 2. Grad ----
 
     /** Visina ulice; ispod je mjesto za natpis izvora. */
-    private static final int GROUND = 60;
+    private static final int GROUND = 70;
 
     /** 0 i 1 zgrade, 2 i 3 upaljeni prozori, 4 i 5 snijeg na krovovima. */
     private void buildCity() {

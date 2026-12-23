@@ -7,6 +7,7 @@
 - The settings icons now slide out of a three-line button in the bottom left corner, and slide back when you tap it again
 - A theme for each place: turn off "Same theme for all places" in the theme menu, then pick icons, background and colors for the place you are on
 - An information icon shows the app version and lets you check for a new one
+- One liquid glass look for the place button, settings, menus and windows: the background shows through softly and moves with the weather
 
 ## 2.5
 

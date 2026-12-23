@@ -58,6 +58,7 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -318,6 +319,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onStop() {
         scene.run(false);
+        behind.stop();
         ui.removeCallbacks(checkAgain);
         super.onStop();
     }
@@ -759,15 +761,33 @@ public class MainActivity extends Activity {
 
     private interface Toggled { void set(boolean on); }
 
-    /** Boje trenutnog ekrana, malo tamnije, da se tekst dobro cita. */
-    private GradientDrawable card() {
-        GradientDrawable g = gradient(theme, shownMood);
+    /** Zajednicko staklo za sve sto stoji iznad pozadine. */
+    private Glass.Source behind;
+
+    /** Mala povrsina: okvir mjesta, postavke i izvor. */
+    private Drawable glass(int radius) { return new Glass(behind, dp(radius), dp(100) / 100f, 0x33FFFFFF, 0x14FFFFFF); }
+
+    /** Prozor: isto staklo, obojeno tamnijom bojom teme da se tekst dobro cita. */
+    private Drawable card() {
         int[] c = Palette.COLORS[theme][shownMood];
-        ArgbEvaluator mix = new ArgbEvaluator();
-        g.setColors(new int[]{(Integer) mix.evaluate(0.3f, c[0], Color.BLACK), (Integer) mix.evaluate(0.3f, c[1], Color.BLACK)});
-        g.setCornerRadius(dp(24));
-        g.setStroke(dp(1), 0x40FFFFFF);
-        return g;
+        return new Glass(behind, dp(28), dp(100) / 100f, deep(c[0]), deep(c[1]));
+    }
+
+    private static int deep(int color) { return Scene.mix(color, Color.BLACK, 0.22f) & 0xFFFFFF | 0xB8000000; }
+
+    /** Pritisnuto staklo se blago ugne i odskoci. */
+    private void springy(View v) {
+        v.setOnTouchListener(new View.OnTouchListener() {
+            @Override public boolean onTouch(View v, MotionEvent e) {
+                int a = e.getActionMasked();
+                if (a == MotionEvent.ACTION_DOWN) {
+                    v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90).start();
+                } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                    v.animate().scaleX(1).scaleY(1).setDuration(320).setInterpolator(new OvershootInterpolator(3)).start();
+                }
+                return false; // klik ide dalje
+            }
+        });
     }
 
     void dress(Dialog d) {
@@ -843,7 +863,9 @@ public class MainActivity extends Activity {
     private static final int SOFT = 0xFFE2E8F0;
 
     private RippleDrawable touch(int color, int radius) {
-        return new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), rounded(color, radius), rounded(Color.WHITE, radius));
+        GradientDrawable shape = rounded(color, radius);
+        shape.setStroke(dp(1), 0x24FFFFFF); // isti svijetli rub kao na staklu
+        return new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), shape, rounded(Color.WHITE, radius));
     }
 
     /** Red u prozoru: ikonica, naziv i kratak opis. */
@@ -1500,6 +1522,7 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.VERTICAL);
         header.setGravity(Gravity.CENTER_HORIZONTAL);
         header.setPadding(dp(16), dp(12), dp(16), dp(4));
+        header.setClipToPadding(false); // sjenka stakla
         current = new TextView(this);
         current.setTextSize(18);
         current.setTextColor(Color.WHITE);
@@ -1510,7 +1533,7 @@ public class MainActivity extends Activity {
         current.setMinHeight(dp(48));
         current.setPadding(dp(20), 0, dp(16), 0);
         current.setCompoundDrawablePadding(dp(6));
-        current.setBackground(rounded(0x26FFFFFF, 24));
+        springy(current);
         current.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openMenu(); }
         });
@@ -1540,29 +1563,38 @@ public class MainActivity extends Activity {
         bottom.setGravity(Gravity.BOTTOM);
         bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // ikonice su uvijek lijevo
         source = text(bottom, 11, false, 0);
-        source.setTextColor(0xFFE6E6E6);
-        source.setGravity(Gravity.RIGHT);
-        source.setPadding(dp(6), dp(3), dp(6), dp(4));
+        source.setTextSize(10.5f);
+        source.setGravity(Gravity.CENTER);
+        source.setPadding(dp(10), dp(5), dp(10), dp(6));
         bottom.removeView(source);
         FrameLayout right = new FrameLayout(this);
         FrameLayout.LayoutParams sourceAt = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
-        sourceAt.setMargins(dp(3), 0, dp(5), dp(12));
+        sourceAt.setMargins(dp(8), 0, dp(8), dp(20)); // u visini dugmeta
         right.addView(source, sourceAt);
         bottom.addView(right, new LinearLayout.LayoutParams(0, -2, 1));
-        bottom.setMinimumHeight(dp(56));
+        bottom.setMinimumHeight(dp(68));
+        bottom.setClipToPadding(false);
         bottom.setPadding(dp(56), 0, 0, 0); // mjesto za dugme s tri crte
         under.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
         FrameLayout rest = new FrameLayout(this);
         rest.addView(under, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams cornerAt = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.LEFT);
-        cornerAt.leftMargin = cornerAt.bottomMargin = dp(4);
+        cornerAt.leftMargin = dp(8);
+        cornerAt.bottomMargin = dp(12); // kao razmak okvira mjesta od vrha
         rest.addView(buildCorner(), cornerAt); // iznad sadrzaja, pa ga otvaranje ne pomjera
         root.addView(rest, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
         background = gradient(theme, shownMood);
         painted = Palette.COLORS[theme][shownMood].clone();
         scene.colors(painted[0], painted[1]);
-        root.setBackground(new LayerDrawable(new Drawable[]{background, scene}));
+        LayerDrawable picture = new LayerDrawable(new Drawable[]{background, scene});
+        root.setBackground(picture);
+        behind = new Glass.Source(root, picture);
+        scene.glass(behind);
+        current.setBackground(glass(24));
+        corner.setBackground(glass(24));
+        source.setBackground(glass(14));
+        for (View v : new View[]{current, corner, source}) v.setElevation(dp(3));
         readable();
         edgeToEdge();
         swipes = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
@@ -1608,6 +1640,7 @@ public class MainActivity extends Activity {
         lines = new MenuIcon(dp(24));
         ImageView button = cornerIcon(corner, R.drawable.ic_info, Text.K.SETTINGS);
         button.setImageDrawable(lines);
+        springy(button);
         button.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openTools(!toolsOpen); }
         });
@@ -1649,12 +1682,6 @@ public class MainActivity extends Activity {
             v.setScaleY(0.6f + 0.4f * k);
         }
         lines.open(x);
-        backdrop();
-    }
-
-    private void backdrop() {
-        int alpha = Math.round((sceneStyle == Scene.NONE ? 0 : 0x59) * (1 - unfolded) + 0xB3 * unfolded);
-        corner.setBackground(rounded(alpha << 24, 24));
     }
 
     // ---- O aplikaciji ----
@@ -1709,7 +1736,7 @@ public class MainActivity extends Activity {
         v.setImageResource(image);
         v.setScaleType(ImageView.ScaleType.CENTER);
         v.setContentDescription(tr(label));
-        box.addView(v, new LinearLayout.LayoutParams(dp(52), dp(48)));
+        box.addView(v, new LinearLayout.LayoutParams(dp(48), dp(48)));
         return v;
     }
 
@@ -1808,14 +1835,12 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Preko crteza tekst dobija sjenku, a ikonice i izvor tamniju podlogu. */
+    /** Preko crteza tekst dobija sjenku. */
     private void readable() {
         boolean on = sceneStyle != Scene.NONE;
         for (TextView t : new TextView[]{title, subtitle, details}) {
             t.setShadowLayer(on ? dp(5) : 0, 0, on ? dp(1) : 0, 0x99000000);
         }
-        backdrop();
-        source.setBackground(on ? rounded(0x59000000, 10) : null);
     }
 
     // ---- Izgled, zajednicki ili za svako mjesto posebno ----
