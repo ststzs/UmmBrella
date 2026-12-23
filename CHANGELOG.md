@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.5
+
+### New
+
+- Animated backgrounds that follow the weather: City, Landscape, Window and Waves. They use the colors of your theme
+- In the City, the person walking by carries an open umbrella when the answer is yes, a closed one when it is maybe, and none when you don't need it
+- City is on by default. To get the old look back, open the theme menu and choose "None" under Backgrounds
+
+### Changed
+
+- The app looks for a new version when you open it and every 15 minutes while it is open, instead of once a day
+
 ## 2.4
 
 ### New

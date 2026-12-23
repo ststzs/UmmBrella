@@ -8,7 +8,7 @@ import java.security.NoSuchAlgorithmException;
 /** Kada i za koju verziju ponuditi novi APK. Bez Android zavisnosti, da se moze testirati na JVM-u. */
 final class Update {
     static final long HOUR = 60 * 60 * 1000L;
-    static final long CHECK_MS = 24 * HOUR, REMIND_MS = 3 * 24 * HOUR;
+    static final long CHECK_MS = HOUR / 4, REMIND_MS = 3 * 24 * HOUR;
 
     private Update() { }
 

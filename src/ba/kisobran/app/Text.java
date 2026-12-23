@@ -21,7 +21,8 @@ final class Text {
         UPDATE, UPDATE_HOW, DOWNLOAD, LATER,
         NOTIFY_INFO, TIME_INFO, SUDDEN_INFO, PLACES_INFO, TRY_INFO, BACKGROUND_INFO,
         MAYBE_TOO, MAYBE_INFO,
-        DOWNLOADING, INSTALL, UPDATE_READY, UPDATE_ALLOW, UPDATE_FAILED, TRY_AGAIN, DRAG
+        DOWNLOADING, INSTALL, UPDATE_READY, UPDATE_ALLOW, UPDATE_FAILED, TRY_AGAIN, DRAG,
+        SCENES, NO_SCENE, LANDSCAPE, CITY, WINDOW, WAVES
     }
 
     static final String DEFAULT = "en";
@@ -68,7 +69,8 @@ final class Text {
             "Also when it says maybe", "Turn off to hear from me only when you surely need an umbrella",
             "Downloading", "Install", "Downloaded. Tap Install and confirm. The app will close to update, then you can open it again.",
             "Downloaded. Your phone will first ask you to allow UmmBrella to install apps. Turn it on, then come back here.",
-            "The update didn't work. Check your internet and try again.", "Try again", "Drag to change the order"
+            "The update didn't work. Check your internet and try again.", "Try again", "Drag to change the order",
+            "Backgrounds", "None", "Landscape", "City", "Window", "Waves"
         },
         { // sr
             "DA", "MOŽDA", "NE", "Ponesi kišobran", "Pada snijeg, ponesi kišobran",
@@ -99,7 +101,8 @@ final class Text {
             "Javi i kad je možda", "Isključi da ti javim samo kad kišobran sigurno treba",
             "Preuzimam", "Instaliraj", "Preuzeto. Dodirni Instaliraj i potvrdi. Aplikacija će se zatvoriti dok se ažurira, pa je opet otvori.",
             "Preuzeto. Telefon će prvo tražiti da dozvoliš da UmmBrella instalira aplikacije. Uključi to, pa se vrati ovdje.",
-            "Ažuriranje nije uspjelo. Provjeri internet pa pokušaj ponovo.", "Pokušaj ponovo", "Prevuci da promijeniš redoslijed"
+            "Ažuriranje nije uspjelo. Provjeri internet pa pokušaj ponovo.", "Pokušaj ponovo", "Prevuci da promijeniš redoslijed",
+            "Pozadine", "Bez pozadine", "Pejzaž", "Grad", "Prozor", "Talasi"
         },
         { // ro
             "DA", "POATE", "NU", "Ia umbrela", "Va ninge, ia umbrela",
@@ -130,7 +133,8 @@ final class Text {
             "Și când răspunsul e „poate”", "Dezactivează ca să te anunț doar când ai sigur nevoie de umbrelă",
             "Se descarcă", "Instalează", "Descărcată. Apasă Instalează și confirmă. Aplicația se închide pentru actualizare, apoi o poți deschide din nou.",
             "Descărcată. Telefonul îți va cere mai întâi să permiți ca UmmBrella să instaleze aplicații. Activează opțiunea, apoi revino aici.",
-            "Actualizarea nu a reușit. Verifică internetul și încearcă din nou.", "Încearcă din nou", "Trage pentru a schimba ordinea"
+            "Actualizarea nu a reușit. Verifică internetul și încearcă din nou.", "Încearcă din nou", "Trage pentru a schimba ordinea",
+            "Fundaluri", "Fără fundal", "Peisaj", "Oraș", "Fereastră", "Valuri"
         },
         { // zh
             "要", "可能", "不用", "带上雨伞", "会下雪，带上雨伞",
@@ -161,7 +165,8 @@ final class Text {
             "“可能”时也通知", "关闭后，只在确定需要带伞时通知",
             "正在下载", "安装", "已下载。点按“安装”并确认。更新时应用会关闭，之后重新打开即可。",
             "已下载。手机会先请你允许 UmmBrella 安装应用。开启后返回这里。",
-            "更新失败。请检查网络后重试。", "重试", "拖动以更改顺序"
+            "更新失败。请检查网络后重试。", "重试", "拖动以更改顺序",
+            "背景", "无", "风景", "城市", "窗外", "波浪"
         },
         { // zh-TW
             "要", "也許", "不用", "帶把傘", "會下雪，帶把傘",
@@ -192,7 +197,8 @@ final class Text {
             "「也許」時也通知", "關閉後，只在確定需要帶傘時通知",
             "正在下載", "安裝", "已下載。點選「安裝」並確認。更新時應用程式會關閉，之後重新開啟即可。",
             "已下載。手機會先請你允許 UmmBrella 安裝應用程式。開啟後返回這裡。",
-            "更新失敗。請檢查網路後再試一次。", "再試一次", "拖曳以變更順序"
+            "更新失敗。請檢查網路後再試一次。", "再試一次", "拖曳以變更順序",
+            "背景", "無", "風景", "城市", "窗外", "波浪"
         },
         { // hi
             "हाँ", "शायद", "नहीं", "छाता ले जाएँ", "बर्फ़ गिरेगी, छाता ले जाएँ",
@@ -223,7 +229,8 @@ final class Text {
             "“शायद” होने पर भी बताएँ", "बंद करने पर तभी बताऊँगा जब छाता पक्का चाहिए",
             "डाउनलोड हो रहा है", "इंस्टॉल करें", "डाउनलोड हो गया। इंस्टॉल करें दबाएँ और पुष्टि करें। अपडेट के लिए ऐप बंद होगा, फिर उसे दोबारा खोलें।",
             "डाउनलोड हो गया। फ़ोन पहले UmmBrella को ऐप इंस्टॉल करने की अनुमति माँगेगा। उसे चालू करें, फिर यहाँ लौटें।",
-            "अपडेट नहीं हो पाया। इंटरनेट जाँचें और फिर कोशिश करें।", "फिर कोशिश करें", "क्रम बदलने के लिए खींचें"
+            "अपडेट नहीं हो पाया। इंटरनेट जाँचें और फिर कोशिश करें।", "फिर कोशिश करें", "क्रम बदलने के लिए खींचें",
+            "पृष्ठभूमि", "कोई नहीं", "प्राकृतिक दृश्य", "शहर", "खिड़की", "लहरें"
         },
         { // es
             "SÍ", "QUIZÁS", "NO", "Lleva paraguas", "Va a nevar, lleva paraguas",
@@ -254,7 +261,8 @@ final class Text {
             "Avisar también si es «quizás»", "Desactívalo para que te avise solo cuando seguro necesites paraguas",
             "Descargando", "Instalar", "Descargada. Toca Instalar y confirma. La aplicación se cerrará para actualizarse; luego vuelve a abrirla.",
             "Descargada. El teléfono te pedirá primero que permitas a UmmBrella instalar aplicaciones. Actívalo y vuelve aquí.",
-            "La actualización no funcionó. Revisa tu conexión e inténtalo de nuevo.", "Reintentar", "Arrastra para cambiar el orden"
+            "La actualización no funcionó. Revisa tu conexión e inténtalo de nuevo.", "Reintentar", "Arrastra para cambiar el orden",
+            "Fondos", "Ninguno", "Paisaje", "Ciudad", "Ventana", "Olas"
         },
         { // ar
             "نعم", "ربما", "لا", "خذ مظلة", "ستتساقط الثلوج، خذ مظلة",
@@ -285,7 +293,8 @@ final class Text {
             "التنبيه أيضًا عند «ربما»", "أوقفه ليصلك التنبيه فقط عندما تحتاج إلى مظلة بالتأكيد",
             "جارٍ التنزيل", "تثبيت", "تم التنزيل. اضغط على تثبيت ثم أكّد. سيُغلق التطبيق أثناء التحديث، ثم افتحه من جديد.",
             "تم التنزيل. سيطلب منك الهاتف أولًا السماح لتطبيق UmmBrella بتثبيت التطبيقات. فعّل ذلك ثم عُد إلى هنا.",
-            "لم ينجح التحديث. تحقق من الإنترنت وحاول مرة أخرى.", "حاول مرة أخرى", "اسحب لتغيير الترتيب"
+            "لم ينجح التحديث. تحقق من الإنترنت وحاول مرة أخرى.", "حاول مرة أخرى", "اسحب لتغيير الترتيب",
+            "الخلفيات", "بدون", "منظر طبيعي", "مدينة", "نافذة", "أمواج"
         },
         { // fr
             "OUI", "PEUT-ÊTRE", "NON", "Prends un parapluie", "Il va neiger, prends un parapluie",
@@ -316,7 +325,8 @@ final class Text {
             "Aussi quand c'est « peut-être »", "Désactive pour être averti seulement quand il te faut vraiment un parapluie",
             "Téléchargement", "Installer", "Téléchargée. Touche Installer et confirme. L'application se fermera pour la mise à jour, puis tu pourras la rouvrir.",
             "Téléchargée. Le téléphone te demandera d'abord d'autoriser UmmBrella à installer des applications. Active l'option, puis reviens ici.",
-            "La mise à jour a échoué. Vérifie ta connexion et réessaie.", "Réessayer", "Fais glisser pour changer l'ordre"
+            "La mise à jour a échoué. Vérifie ta connexion et réessaie.", "Réessayer", "Fais glisser pour changer l'ordre",
+            "Fonds", "Aucun", "Paysage", "Ville", "Fenêtre", "Vagues"
         },
         { // pt
             "SIM", "TALVEZ", "NÃO", "Leve um guarda-chuva", "Vai nevar, leve um guarda-chuva",
@@ -347,7 +357,8 @@ final class Text {
             "Avisar também quando for “talvez”", "Desative para receber aviso só quando o guarda-chuva for mesmo necessário",
             "Baixando", "Instalar", "Baixada. Toque em Instalar e confirme. O aplicativo vai fechar para atualizar; depois é só abrir de novo.",
             "Baixada. O celular vai pedir primeiro que você permita que o UmmBrella instale aplicativos. Ative e volte aqui.",
-            "A atualização não funcionou. Verifique a internet e tente de novo.", "Tentar de novo", "Arraste para mudar a ordem"
+            "A atualização não funcionou. Verifique a internet e tente de novo.", "Tentar de novo", "Arraste para mudar a ordem",
+            "Fundos", "Nenhum", "Paisagem", "Cidade", "Janela", "Ondas"
         },
         { // ru
             "ДА", "ВОЗМОЖНО", "НЕТ", "Возьми зонт", "Будет снег, возьми зонт",
@@ -378,7 +389,8 @@ final class Text {
             "Сообщать и при «возможно»", "Выключи, чтобы получать уведомления, только когда зонт точно нужен",
             "Скачиваю", "Установить", "Скачано. Нажми «Установить» и подтверди. Приложение закроется для обновления, потом открой его снова.",
             "Скачано. Телефон сначала попросит разрешить UmmBrella устанавливать приложения. Включи это и вернись сюда.",
-            "Обновить не получилось. Проверь интернет и попробуй ещё раз.", "Ещё раз", "Перетащи, чтобы изменить порядок"
+            "Обновить не получилось. Проверь интернет и попробуй ещё раз.", "Ещё раз", "Перетащи, чтобы изменить порядок",
+            "Фоны", "Без фона", "Пейзаж", "Город", "Окно", "Волны"
         },
         { // de
             "JA", "VIELLEICHT", "NEIN", "Nimm einen Regenschirm mit", "Es schneit, nimm einen Schirm mit",
@@ -409,7 +421,8 @@ final class Text {
             "Auch bei „vielleicht“", "Ausschalten, um nur benachrichtigt zu werden, wenn du sicher einen Schirm brauchst",
             "Wird heruntergeladen", "Installieren", "Heruntergeladen. Tippe auf Installieren und bestätige. Die App schließt sich zum Aktualisieren, danach kannst du sie wieder öffnen.",
             "Heruntergeladen. Dein Handy fragt zuerst, ob UmmBrella Apps installieren darf. Schalte es ein und komm hierher zurück.",
-            "Das Update hat nicht geklappt. Prüfe dein Internet und versuche es noch einmal.", "Noch einmal", "Ziehen, um die Reihenfolge zu ändern"
+            "Das Update hat nicht geklappt. Prüfe dein Internet und versuche es noch einmal.", "Noch einmal", "Ziehen, um die Reihenfolge zu ändern",
+            "Hintergründe", "Keiner", "Landschaft", "Stadt", "Fenster", "Wellen"
         },
         { // it
             "SÌ", "FORSE", "NO", "Prendi l'ombrello", "Nevicherà, prendi l'ombrello",
@@ -440,7 +453,8 @@ final class Text {
             "Avvisa anche con «forse»", "Disattiva per ricevere l'avviso solo quando l'ombrello serve di sicuro",
             "Download in corso", "Installa", "Scaricata. Tocca Installa e conferma. L'app si chiuderà per aggiornarsi, poi potrai riaprirla.",
             "Scaricata. Il telefono ti chiederà prima di consentire a UmmBrella di installare app. Attiva l'opzione, poi torna qui.",
-            "L'aggiornamento non è riuscito. Controlla internet e riprova.", "Riprova", "Trascina per cambiare l'ordine"
+            "L'aggiornamento non è riuscito. Controlla internet e riprova.", "Riprova", "Trascina per cambiare l'ordine",
+            "Sfondi", "Nessuno", "Paesaggio", "Città", "Finestra", "Onde"
         },
         { // kk
             "ИӘ", "МҮМКІН", "ЖОҚ", "Қолшатыр ал", "Қар жауады, қолшатыр ал",
@@ -471,7 +485,8 @@ final class Text {
             "«Мүмкін» болса да хабарлау", "Өшірсең, қолшатыр міндетті керек болғанда ғана хабарлаймын",
             "Жүктелуде", "Орнату", "Жүктелді. «Орнату» түймесін басып, раста. Қолданба жаңарту үшін жабылады, содан кейін қайта аш.",
             "Жүктелді. Телефон алдымен UmmBrella-ға қолданба орнатуға рұқсат сұрайды. Рұқсатты қосып, осында қайтып кел.",
-            "Жаңарту сәтсіз аяқталды. Интернетті тексеріп, қайта көр.", "Қайта көру", "Ретін өзгерту үшін сүйре"
+            "Жаңарту сәтсіз аяқталды. Интернетті тексеріп, қайта көр.", "Қайта көру", "Ретін өзгерту үшін сүйре",
+            "Фондар", "Фонсыз", "Табиғат", "Қала", "Терезе", "Толқындар"
         }
     };
 

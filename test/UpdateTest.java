@@ -9,8 +9,8 @@ public class UpdateTest {
         check("2.2.1 poslije 2.2", Update.newer("2.2.1", "2.2"), true);
         check("2.2.0 je 2.2", Update.newer("v2.2.0", "2.2"), false);
         check("nepoznata oznaka", Update.newer("test", "2.2") || Update.newer("v3-beta", "2.2") || Update.newer("", "2.2"), false);
-        check("jos rano", Update.due(1000, 1000 + 23 * Update.HOUR, Update.CHECK_MS), false);
-        check("prosao dan", Update.due(1000, 1000 + 24 * Update.HOUR, Update.CHECK_MS), true);
+        check("jos rano", Update.due(1000, 1000 + Update.CHECK_MS - 1, Update.CHECK_MS), false);
+        check("vrijeme za provjeru", Update.due(1000, 1000 + Update.CHECK_MS, Update.CHECK_MS), true);
         check("sat vracen", Update.due(5000, 1000, Update.CHECK_MS), true);
         check("otisak", Update.digest("sha256:" + Update.sha256(new java.io.ByteArrayInputStream("abc".getBytes()))).equals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"), true);
         check("los otisak", Update.digest("sha256:12").isEmpty() && Update.digest("").isEmpty(), true);

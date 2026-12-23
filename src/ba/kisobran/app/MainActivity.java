@@ -17,6 +17,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.Typeface;
@@ -24,6 +25,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.location.Address;
 import android.location.Geocoder;
@@ -49,6 +51,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
@@ -119,6 +122,8 @@ public class MainActivity extends Activity {
         askedPermission = state != null && state.getBoolean("asked");
         lang = Reminder.lang(this); // prije svega sto pise u postavke
         theme = Palette.valid(prefs.getInt("theme", Palette.DEFAULT));
+        scene = new Scene(Scene.valid(prefs.getInt("scene", Scene.ORDER[0])), 0.3f);
+        sceneStyle = Scene.valid(prefs.getInt("scene", Scene.ORDER[0]));
         icons = prefs.getInt("icons", 0);
         if (icons < 0 || icons >= ICONS.length) icons = 0;
         loadPlaces();
@@ -169,8 +174,18 @@ public class MainActivity extends Activity {
             "https://api.github.com/repos/ststzs/UmmBrella/releases/latest"};
     private boolean checkingUpdate;
 
-    /** Najvise jednom dnevno, u pozadini; greske se zanemaruju do sljedeceg otvaranja. */
+    /** Dok je aplikacija na ekranu, provjera se ponavlja. */
+    private final Runnable checkAgain = new Runnable() {
+        @Override public void run() { checkUpdate(); }
+    };
+
+    /** Prozor ili spisak je otvoren, pa ga ponuda ne smije prekriti. */
+    boolean occupied() { return menu != null || panel != null; }
+
+    /** Pri otvaranju i svakih 15 minuta, u pozadini; greske se zanemaruju do sljedece provjere. */
     private void checkUpdate() {
+        ui.removeCallbacks(checkAgain);
+        ui.postDelayed(checkAgain, Update.CHECK_MS + 1000);
         if (checkingUpdate || !Update.due(prefs.getLong("updateChecked", 0), System.currentTimeMillis(),
                 Update.CHECK_MS)) return;
         checkingUpdate = true;
@@ -288,6 +303,13 @@ public class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         opened = true;
+        scene.run(true);
+    }
+
+    @Override protected void onStop() {
+        scene.run(false);
+        ui.removeCallbacks(checkAgain);
+        super.onStop();
     }
 
     private void start() { start(false); }
@@ -328,7 +350,7 @@ public class MainActivity extends Activity {
 
     private void needCity() {
         busy = false;
-        show(CALM, R.drawable.ic_place, tr(Text.K.WHERE), tr(Text.K.NO_LOCATION), "");
+        notice(R.drawable.ic_place, tr(Text.K.WHERE), tr(Text.K.NO_LOCATION), "");
         prefetch(request);
     }
 
@@ -410,7 +432,7 @@ public class MainActivity extends Activity {
                         @Override public void run() {
                             busy = false;
                             loadedAt = 0;
-                            show(CALM, R.drawable.ic_offline, tr(Text.K.UNKNOWN), errorText(e), "");
+                            notice(R.drawable.ic_offline, tr(Text.K.UNKNOWN), errorText(e), "");
                         }
                     });
                 }
@@ -461,10 +483,12 @@ public class MainActivity extends Activity {
         Forecast f = l.forecast;
         loadedAt = l.at;
         Reminder.seen(this, l.lat, l.lon, f.answer);
+        scene.weather(f);
         show(f.answer, icon(f), f.title(lang), f.subtitle(lang), f.details(lang));
         drawHeader();
         if (f.blizzard()) title.setTextSize(36); // duza rijec od DA i NE
         source.setText(tr(Text.K.SOURCE, f.source));
+        source.setVisibility(View.VISIBLE);
         play(f);
     }
 
@@ -1333,7 +1357,7 @@ public class MainActivity extends Activity {
         final int id = ++request;
         stopLocation();
         busy = true;
-        show(CALM, R.drawable.ic_search, "…", tr(Text.K.SEARCHING, q), "");
+        notice(R.drawable.ic_search, "…", tr(Text.K.SEARCHING, q), "");
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
@@ -1349,7 +1373,7 @@ public class MainActivity extends Activity {
                         @Override public void run() {
                             busy = false;
                             loadedAt = 0;
-                            show(CALM, R.drawable.ic_offline, tr(Text.K.UNKNOWN), errorText(e), "");
+                            notice(R.drawable.ic_offline, tr(Text.K.UNKNOWN), errorText(e), "");
                         }
                     });
                 }
@@ -1361,10 +1385,10 @@ public class MainActivity extends Activity {
         busy = false;
         loadedAt = 0;
         if (r == null || r.length() == 0) {
-            show(CALM, R.drawable.ic_not_found, tr(Text.K.NOT_FOUND), tr(Text.K.NOT_FOUND_LONG), "");
+            notice(R.drawable.ic_not_found, tr(Text.K.NOT_FOUND), tr(Text.K.NOT_FOUND_LONG), "");
             return;
         }
-        show(CALM, R.drawable.ic_place, tr(Text.K.WHERE), tr(Text.K.PICK_TO_SEE), "");
+        notice(R.drawable.ic_place, tr(Text.K.WHERE), tr(Text.K.PICK_TO_SEE), "");
         String[] names = new String[r.length()];
         for (int i = 0; i < names.length; i++) {
             JSONObject o = r.optJSONObject(i);
@@ -1503,6 +1527,7 @@ public class MainActivity extends Activity {
         bottom.setGravity(Gravity.BOTTOM);
         bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // ikonice su uvijek lijevo
         LinearLayout icons = new LinearLayout(this);
+        corner = icons;
         icons.setOrientation(LinearLayout.VERTICAL);
         newVersion = cornerIcon(icons, R.drawable.ic_update, Text.K.DOWNLOAD);
         newVersion.setVisibility(View.GONE);
@@ -1519,17 +1544,26 @@ public class MainActivity extends Activity {
         cornerIcon(icons, R.drawable.ic_language, Text.K.LANGUAGE).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { chooseLanguage(); }
         });
-        bottom.addView(icons);
+        LinearLayout.LayoutParams iconsAt = new LinearLayout.LayoutParams(-2, -2);
+        iconsAt.leftMargin = iconsAt.bottomMargin = dp(4);
+        bottom.addView(icons, iconsAt);
         source = text(bottom, 11, false, 0);
         source.setTextColor(0xFFE6E6E6);
         source.setGravity(Gravity.RIGHT);
-        source.setPadding(dp(4), 0, dp(16), dp(16));
-        source.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        source.setPadding(dp(8), dp(3), dp(8), dp(4));
+        bottom.removeView(source);
+        FrameLayout right = new FrameLayout(this);
+        FrameLayout.LayoutParams sourceAt = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
+        sourceAt.setMargins(dp(4), 0, dp(8), dp(12));
+        right.addView(source, sourceAt);
+        bottom.addView(right, new LinearLayout.LayoutParams(0, -2, 1));
         root.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
         setContentView(root);
         background = gradient(theme, shownMood);
         painted = Palette.COLORS[theme][shownMood].clone();
-        root.setBackground(background);
+        scene.colors(painted[0], painted[1]);
+        root.setBackground(new LayerDrawable(new Drawable[]{background, scene}));
+        readable();
         edgeToEdge();
         swipes = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
@@ -1609,7 +1643,9 @@ public class MainActivity extends Activity {
 
     private static final Text.K[] ICON_NAMES = {Text.K.CHARACTERS, Text.K.FLAT, Text.K.LINES};
 
-    private int theme, icons, shownMood = CALM;
+    private int theme, icons, sceneStyle, shownMood = CALM;
+    private Scene scene;
+    private LinearLayout corner;
     /** Boje koje su trenutno na ekranu, i usred prelaza. */
     private int[] painted;
     private GradientDrawable background;
@@ -1639,6 +1675,7 @@ public class MainActivity extends Activity {
                 painted = new int[]{(Integer) mix.evaluate(t, from[0], to[0]),
                         (Integer) mix.evaluate(t, from[1], to[1])};
                 background.setColors(painted);
+                scene.colors(painted[0], painted[1]);
             }
         });
         fade.start();
@@ -1656,9 +1693,20 @@ public class MainActivity extends Activity {
             @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
                 v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
                         in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+                scene.inset(in.getSystemWindowInsetBottom());
                 return in;
             }
         });
+    }
+
+    /** Preko crteza tekst dobija sjenku, a ikonice i izvor tamniju podlogu. */
+    private void readable() {
+        boolean on = sceneStyle != Scene.NONE;
+        for (TextView t : new TextView[]{title, subtitle, details}) {
+            t.setShadowLayer(on ? dp(5) : 0, 0, on ? dp(1) : 0, 0x99000000);
+        }
+        corner.setBackground(on ? rounded(0x59000000, 24) : null);
+        source.setBackground(on ? rounded(0x59000000, 10) : null);
     }
 
     // ---- Teme ----
@@ -1703,6 +1751,20 @@ public class MainActivity extends Activity {
         }
         list.addView(styles, new LinearLayout.LayoutParams(-1, -2));
 
+        heading(list, Text.K.SCENES);
+        LinearLayout line = null;
+        for (int k = 0; k < 6; k++) { // dva reda po tri, zadnje mjesto je prazno
+            if (k % 3 == 0) {
+                line = new LinearLayout(this);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.bottomMargin = dp(6);
+                list.addView(line, lp);
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+            if (k % 3 > 0) lp.leftMargin = dp(6);
+            line.addView(k < Scene.ORDER.length ? sceneCard(list, Scene.ORDER[k]) : new View(this), lp);
+        }
+
         heading(list, Text.K.COLORS);
         for (final int i : Palette.ORDER) {
             final int index = i;
@@ -1732,6 +1794,38 @@ public class MainActivity extends Activity {
             itemSize.bottomMargin = dp(6);
             list.addView(item, itemSize);
         }
+    }
+
+    private View sceneCard(final LinearLayout list, final int style) {
+        LinearLayout card = option(style == sceneStyle);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        GradientDrawable sky = gradient(theme, Forecast.YES);
+        Scene small = new Scene(style, 0.62f);
+        int[] colors = Palette.COLORS[theme][Forecast.YES];
+        small.colors(colors[0], colors[1]);
+        small.weather(Forecast.State.RAIN, Forecast.YES);
+        View v = new View(this);
+        v.setBackground(new LayerDrawable(new Drawable[]{sky, small}));
+        v.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View view, Outline o) {
+                o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(12));
+            }
+        });
+        v.setClipToOutline(true);
+        card.addView(v, new LinearLayout.LayoutParams(-1, dp(112)));
+        TextView name = text(card, 13, style == sceneStyle, 6);
+        name.setText(tr(Scene.NAMES[style]));
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (style == sceneStyle) return;
+                sceneStyle = style;
+                prefs.edit().putInt("scene", style).apply();
+                scene.style(style);
+                readable();
+                fillThemes(list);
+            }
+        });
+        return card;
     }
 
     private void heading(LinearLayout list, Text.K key) {
@@ -1778,10 +1872,17 @@ public class MainActivity extends Activity {
         return card;
     }
 
+    /** Poruka umjesto prognoze; pozadina je tada mirna. */
+    private void notice(int i, String t, String s, String d) {
+        scene.weather(null);
+        show(CALM, i, t, s, d);
+    }
+
     private void show(int mood, int i, String t, String s, String d) {
         stopMotion();
         fadeTo(mood);
         source.setText("");
+        source.setVisibility(View.INVISIBLE); // bez teksta nema ni podloge
         icon.setImageResource(i);
         title.setTextSize(64);
         title.setText(t);

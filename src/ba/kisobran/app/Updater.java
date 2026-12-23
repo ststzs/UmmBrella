@@ -152,7 +152,7 @@ final class Updater {
         prefs.edit().putString("update", u == null ? "" : u.toString()).commit();
         clean(a);
         a.updateIcon();
-        if (u != null && !snoozed(System.currentTimeMillis())) open();
+        if (u != null && !a.occupied() && !snoozed(System.currentTimeMillis())) open();
     }
 
     /** Pri otvaranju aplikacije: ako je APK vec preuzet, ponudi instalaciju. */
