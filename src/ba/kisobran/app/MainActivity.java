@@ -1,6 +1,8 @@
 package ba.kisobran.app;
 
 import android.Manifest;
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -49,6 +51,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.animation.LinearInterpolator;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -130,12 +133,16 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         updateBell();
+        Loaded shown = loaded.get(cacheKey(selected));
         if (!busy && System.currentTimeMillis() - loadedAt > FRESH_MS) start();
+        else if (opened && !busy && shown != null) play(shown.forecast);
+        opened = false;
         checkUpdate();
         if (panelFill != null) panelFill.run();
     }
 
     @Override protected void onDestroy() {
+        stopMotion();
         if (menu != null) menu.dismiss();
         if (panel != null) {
             panel.setOnDismissListener(null);
@@ -217,6 +224,87 @@ public class MainActivity extends Activity {
                         }
                     }).show());
         } catch (Exception ignored) { } // neocekivan odgovor
+    }
+
+    // ---- Animacija ikonice ----
+
+    private static final int NONE = 0, QUICK = 1, FULL = 2;
+    /** Kako ce se pojaviti sljedeca prognoza. */
+    private int move = FULL;
+    private int moveFrom = 1;
+    private boolean opened;
+    private ValueAnimator motion;
+
+    private static Face.Kind kind(Forecast f) {
+        if (f.blizzard()) return Face.Kind.BLIZZARD;
+        if (f.state == Forecast.State.CLOUDY || f.state == Forecast.State.FOG) return Face.Kind.CLOUD;
+        if (f.answer == Forecast.NO) return Face.Kind.SUN;
+        if (f.answer == Forecast.MAYBE) return Face.Kind.MAYBE;
+        switch (f.state) {
+            case SNOW: case HEAVY_SNOW: return Face.Kind.SNOW;
+            case THUNDER: case HAIL: return Face.Kind.THUNDER;
+            default: return Face.Kind.RAIN;
+        }
+    }
+
+    private void play(final Forecast f) {
+        stopMotion();
+        final boolean quick = move == QUICK, faces = icons == 0; // samo likovi imaju lice
+        boolean skip = move == NONE;
+        move = FULL;
+        if (skip || !ValueAnimator.areAnimatorsEnabled()) return; // animacije iskljucene u telefonu
+        final Face.Kind kind = kind(f);
+        final int dir = moveFrom;
+        final Face face = faces ? new Face(kind, quick) : null;
+        if (faces) icon.setImageDrawable(face);
+        final float length = Face.length(faces, quick), unit = dp(136) / 212f;
+        final ValueAnimator a = ValueAnimator.ofFloat(0, length).setDuration((long) (length * 1000));
+        a.setInterpolator(new LinearInterpolator());
+        ValueAnimator.AnimatorUpdateListener step = new ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(ValueAnimator v) {
+                float t = (Float) v.getAnimatedValue();
+                Face.place(icon, kind, faces, quick, dir, t, unit);
+                if (faces) face.at(t);
+                if (!quick) {
+                    appear(title, t - 0.1f);
+                    appear(subtitle, t - 0.2f);
+                    appear(details, t - 0.3f);
+                }
+            }
+        };
+        a.addUpdateListener(step);
+        a.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator v) {
+                if (motion != a) return; // prekinuta, vec je na redu druga
+                stopMotion();
+                icon.setImageResource(icon(f));
+            }
+        });
+        motion = a;
+        step.onAnimationUpdate(a); // prvi kadar odmah, da se mirna ikonica ne vidi na tren
+        a.start();
+    }
+
+    private void appear(View v, float t) {
+        float k = Face.out(t / 0.4f);
+        v.setAlpha(k);
+        v.setTranslationY(dp(16) * (1 - k));
+    }
+
+    private void stopMotion() {
+        ValueAnimator a = motion;
+        motion = null;
+        if (a != null) a.cancel();
+        Face.still(icon);
+        for (View v : new View[]{title, subtitle, details}) {
+            v.setAlpha(1);
+            v.setTranslationY(0);
+        }
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        opened = true;
     }
 
     private void start() { start(false); }
@@ -394,6 +482,7 @@ public class MainActivity extends Activity {
         drawHeader();
         if (f.blizzard()) title.setTextSize(36); // duza rijec od DA i NE
         source.setText(tr(Text.K.SOURCE, f.source));
+        play(f);
     }
 
     /** U pozadini ucita ostala mjesta; greske se zanemaruju, ucitace se kad se otvore. */
@@ -840,6 +929,8 @@ public class MainActivity extends Activity {
     }
 
     private void select(int index) {
+        move = QUICK;
+        moveFrom = index < selected ? -1 : 1;
         selected = index;
         askedPermission = false;
         savePlaces();
@@ -858,7 +949,9 @@ public class MainActivity extends Activity {
     }
 
     private void refresh() {
-        if (!busy) start(true);
+        if (busy) return;
+        move = FULL;
+        start(true);
     }
 
     /** Vraca true dok prst povlaci sadrzaj nadolje; tada ostatak ekrana ne dobija dodir. */
@@ -1245,6 +1338,7 @@ public class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setPadding(dp(24), dp(32), dp(24), dp(32));
+        box.setClipChildren(false); // ikonica pri ulasku izlazi iz svog okvira
         icon = new ImageView(this);
         box.addView(icon, new LinearLayout.LayoutParams(dp(136), dp(136)));
         title = text(box, 64, true, 8);
@@ -1484,7 +1578,10 @@ public class MainActivity extends Activity {
                     icons = index;
                     prefs.edit().putInt("icons", icons).apply();
                     Loaded l = loaded.get(cacheKey(selected));
-                    if (!busy && loadedAt != 0 && l != null) render(l);
+                    if (!busy && loadedAt != 0 && l != null) {
+                        move = NONE;
+                        render(l);
+                    }
                     fillThemes(list);
                 }
             });
@@ -1570,6 +1667,7 @@ public class MainActivity extends Activity {
     }
 
     private void show(int mood, int i, String t, String s, String d) {
+        stopMotion();
         fadeTo(mood);
         source.setText("");
         icon.setImageResource(i);
