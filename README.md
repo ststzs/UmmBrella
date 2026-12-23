@@ -6,6 +6,7 @@ A small Android app (Android 8+) that tells you whether you need an umbrella tod
 - Tabs for your current location and any places you add
 - A daily notification (07:00 by default) when you need an umbrella, plus alerts when the forecast suddenly turns to rain
 - 11 languages, English by default
+- Four gradient themes
 
 ## Build
 

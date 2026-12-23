@@ -1,6 +1,7 @@
 package ba.kisobran.app;
 
 import android.Manifest;
+import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -32,6 +33,8 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
@@ -59,7 +62,8 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    private static final int BLUE = 0xFF1E5AA8, ORANGE = 0xFFB4540A, SLATE = 0xFF4A5568;
+    /** Pozadina dok nema odgovora. */
+    private static final int CALM = Forecast.MAYBE;
     private static final long FRESH_MS = 10 * 60 * 1000L;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -85,6 +89,7 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("p", MODE_PRIVATE);
         askedPermission = state != null && state.getBoolean("asked");
         lang = Reminder.lang(this); // prije svega sto pise u postavke
+        theme = Palette.valid(prefs.getInt("theme", 0));
         loadPlaces();
         buildUi();
         drawTabs();
@@ -122,7 +127,7 @@ public class MainActivity extends Activity {
         }
         busy = true;
         // Boja ostaje ista dok ne stigne odgovor, da ekran ne treperi.
-        show(shownColor, "⏳", "…", tr(Text.K.CHECKING), "", "");
+        show(shownMood, "⏳", "…", tr(Text.K.CHECKING), "", "");
         if (selected >= 0) {
             JSONObject o = places.optJSONObject(selected);
             load(id, o.optDouble("lat"), o.optDouble("lon"), o.optString("name"));
@@ -147,7 +152,7 @@ public class MainActivity extends Activity {
 
     private void needCity() {
         busy = false;
-        show(SLATE, "📍", tr(Text.K.WHERE), tr(Text.K.NO_LOCATION), "", "");
+        show(CALM, "📍", tr(Text.K.WHERE), tr(Text.K.NO_LOCATION), "", "");
         prefetch(request);
     }
 
@@ -229,7 +234,7 @@ public class MainActivity extends Activity {
                         @Override public void run() {
                             busy = false;
                             loadedAt = 0;
-                            show(SLATE, "📡", tr(Text.K.UNKNOWN), errorText(e), "", "");
+                            show(CALM, "📡", tr(Text.K.UNKNOWN), errorText(e), "", "");
                         }
                     });
                 }
@@ -271,9 +276,8 @@ public class MainActivity extends Activity {
         Forecast f = l.forecast;
         loadedAt = l.at;
         Reminder.seen(this, l.lat, l.lon, f.answer);
-        int color = f.answer == Forecast.YES ? BLUE : f.answer == Forecast.MAYBE ? SLATE : ORANGE;
         String e = f.answer == Forecast.YES ? "☔" : f.answer == Forecast.MAYBE ? "🌂" : "😎";
-        show(color, e, f.title(lang), f.subtitle(lang), f.details(lang),
+        show(f.answer, e, f.title(lang), f.subtitle(lang), f.details(lang),
                 "📍 " + (l.where.isEmpty() ? tr(Text.K.YOUR_LOCATION) : l.where));
         source.setText(tr(Text.K.SOURCE, f.source));
     }
@@ -670,7 +674,7 @@ public class MainActivity extends Activity {
         final int id = ++request;
         stopLocation();
         busy = true;
-        show(SLATE, "🔎", "…", tr(Text.K.SEARCHING, q), "", "");
+        show(CALM, "🔎", "…", tr(Text.K.SEARCHING, q), "", "");
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
@@ -686,7 +690,7 @@ public class MainActivity extends Activity {
                         @Override public void run() {
                             busy = false;
                             loadedAt = 0;
-                            show(SLATE, "📡", tr(Text.K.UNKNOWN), errorText(e), "", "");
+                            show(CALM, "📡", tr(Text.K.UNKNOWN), errorText(e), "", "");
                         }
                     });
                 }
@@ -698,10 +702,10 @@ public class MainActivity extends Activity {
         busy = false;
         loadedAt = 0;
         if (r == null || r.length() == 0) {
-            show(SLATE, "🤷", tr(Text.K.NOT_FOUND), tr(Text.K.NOT_FOUND_LONG), "", "");
+            show(CALM, "🤷", tr(Text.K.NOT_FOUND), tr(Text.K.NOT_FOUND_LONG), "", "");
             return;
         }
-        show(SLATE, "📍", tr(Text.K.WHERE), tr(Text.K.PICK_TO_SEE), "", "");
+        show(CALM, "📍", tr(Text.K.WHERE), tr(Text.K.PICK_TO_SEE), "", "");
         String[] names = new String[r.length()];
         for (int i = 0; i < names.length; i++) {
             JSONObject o = r.optJSONObject(i);
@@ -776,24 +780,28 @@ public class MainActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout bottom = new LinearLayout(this);
-        bottom.setGravity(Gravity.CENTER_VERTICAL);
-        bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // jezik je uvijek lijevo
-        ImageView language = new ImageView(this);
-        language.setImageResource(R.drawable.ic_language);
-        language.setScaleType(ImageView.ScaleType.CENTER);
-        language.setContentDescription(tr(Text.K.LANGUAGE));
-        language.setOnClickListener(new View.OnClickListener() {
+        bottom.setGravity(Gravity.BOTTOM);
+        bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // ikonice su uvijek lijevo
+        LinearLayout icons = new LinearLayout(this);
+        icons.setOrientation(LinearLayout.VERTICAL);
+        cornerIcon(icons, R.drawable.ic_theme, Text.K.THEME).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { chooseTheme(); }
+        });
+        cornerIcon(icons, R.drawable.ic_language, Text.K.LANGUAGE).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { chooseLanguage(); }
         });
-        bottom.addView(language, new LinearLayout.LayoutParams(dp(52), dp(48)));
+        bottom.addView(icons);
         source = text(bottom, 11, false, 0);
-        source.setTextColor(0xFFD6D6D6);
+        source.setTextColor(0xFFE6E6E6);
         source.setGravity(Gravity.RIGHT);
-        source.setPadding(dp(4), 0, dp(16), 0);
+        source.setPadding(dp(4), 0, dp(16), dp(16));
         source.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
         root.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
         setContentView(root);
-        paint(shownColor);
+        background = gradient(theme, shownMood);
+        painted = Palette.COLORS[theme][shownMood].clone();
+        root.setBackground(background);
+        edgeToEdge();
         swipes = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
                 if (a == null || onTabs) return false;
@@ -803,6 +811,15 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+    }
+
+    private ImageView cornerIcon(LinearLayout box, int image, Text.K label) {
+        ImageView v = new ImageView(this);
+        v.setImageResource(image);
+        v.setScaleType(ImageView.ScaleType.CENTER);
+        v.setContentDescription(tr(label));
+        box.addView(v, new LinearLayout.LayoutParams(dp(52), dp(48)));
+        return v;
     }
 
     private TextView text(LinearLayout box, int sp, boolean bold, int top) {
@@ -833,29 +850,131 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    private int shownColor = SLATE;
+    private int theme, shownMood = CALM;
+    /** Boje koje su trenutno na ekranu, i usred prelaza. */
+    private int[] painted;
+    private GradientDrawable background;
     private ValueAnimator fade;
 
-    private void fadeTo(int color) {
-        if (color == shownColor) return;
-        int from = fade != null && fade.isRunning() ? (Integer) fade.getAnimatedValue() : shownColor;
+    private static GradientDrawable gradient(int theme, int mood) {
+        GradientDrawable.Orientation[] o = {GradientDrawable.Orientation.TOP_BOTTOM,
+                GradientDrawable.Orientation.TL_BR, GradientDrawable.Orientation.TOP_BOTTOM,
+                GradientDrawable.Orientation.TR_BL};
+        return new GradientDrawable(o[theme], Palette.COLORS[theme][mood]);
+    }
+
+    private void fadeTo(int mood) {
+        if (mood == shownMood) return;
+        shownMood = mood;
+        fadeColors();
+    }
+
+    private void fadeColors() {
         if (fade != null) fade.cancel();
-        shownColor = color;
-        fade = ValueAnimator.ofArgb(from, color).setDuration(220);
+        final int[] from = painted.clone(), to = Palette.COLORS[theme][shownMood];
+        final ArgbEvaluator mix = new ArgbEvaluator();
+        fade = ValueAnimator.ofFloat(0, 1).setDuration(220);
         fade.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(ValueAnimator a) { paint((Integer) a.getAnimatedValue()); }
+            @Override public void onAnimationUpdate(ValueAnimator a) {
+                float t = a.getAnimatedFraction();
+                painted = new int[]{(Integer) mix.evaluate(t, from[0], to[0]),
+                        (Integer) mix.evaluate(t, from[1], to[1])};
+                background.setColors(painted);
+            }
         });
         fade.start();
     }
 
-    private void paint(int color) {
-        root.setBackgroundColor(color);
-        getWindow().setStatusBarColor(color);
-        getWindow().setNavigationBarColor(color);
+    /** Pozadina ide i ispod statusne i navigacione trake, a sadrzaj izmedju njih. */
+    private void edgeToEdge() {
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
+        root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
+                v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
+                        in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+                return in;
+            }
+        });
     }
 
-    private void show(int color, String i, String t, String s, String d, String p) {
-        fadeTo(color);
+    // ---- Teme ----
+
+    private void chooseTheme() {
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(16), dp(12), dp(16), dp(4));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(list);
+        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle(tr(Text.K.THEME))
+                .setIcon(R.drawable.ic_theme).setView(scroll)
+                .setNegativeButton(tr(Text.K.CANCEL), null).create();
+        for (int i = 0; i < Palette.COLORS.length; i++) {
+            final int index = i;
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setPadding(dp(10), dp(8), dp(10), dp(10));
+            if (i == theme) {
+                GradientDrawable frame = new GradientDrawable();
+                frame.setColor(0x1FFFFFFF);
+                frame.setStroke(dp(2), Color.WHITE);
+                frame.setCornerRadius(dp(16));
+                item.setBackground(frame);
+            }
+            TextView name = text(item, 16, i == theme, 0);
+            name.setText((i == theme ? "✓ " : "") + tr(Palette.NAMES[i]));
+            name.setGravity(Gravity.START);
+            LinearLayout row = new LinearLayout(this);
+            row.addView(preview(i, Forecast.YES, "☔", Text.K.YES), previewSize(0));
+            row.addView(preview(i, Forecast.MAYBE, "🌂", Text.K.MAYBE), previewSize(8));
+            row.addView(preview(i, Forecast.NO, "😎", Text.K.NO), previewSize(8));
+            LinearLayout.LayoutParams rowSize = new LinearLayout.LayoutParams(-1, -2);
+            rowSize.topMargin = dp(6);
+            item.addView(row, rowSize);
+            item.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    dialog.dismiss();
+                    if (index == theme) return;
+                    theme = index;
+                    prefs.edit().putInt("theme", theme).apply();
+                    background.setOrientation(gradient(theme, shownMood).getOrientation());
+                    fadeColors();
+                }
+            });
+            LinearLayout.LayoutParams itemSize = new LinearLayout.LayoutParams(-1, -2);
+            itemSize.bottomMargin = dp(6);
+            list.addView(item, itemSize);
+        }
+        dialog.show();
+    }
+
+    private LinearLayout.LayoutParams previewSize(int left) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(92), 1);
+        lp.leftMargin = dp(left);
+        return lp;
+    }
+
+    /** Umanjen izgled ekrana za jedan odgovor. */
+    private View preview(int theme, int mood, String emoji, Text.K answer) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER);
+        GradientDrawable g = gradient(theme, mood);
+        g.setCornerRadius(dp(12));
+        card.setBackground(g);
+        text(card, 26, false, 0).setText(emoji);
+        TextView t = text(card, 12, true, 4);
+        t.setText(tr(answer));
+        t.setSingleLine(true);
+        return card;
+    }
+
+    private void show(int mood, String i, String t, String s, String d, String p) {
+        fadeTo(mood);
         source.setText("");
         icon.setText(i);
         title.setText(t);
