@@ -47,6 +47,11 @@ final class Daily {
         return previous == Forecast.YES && answer == Forecast.MAYBE ? previous : answer;
     }
 
+    /** Jutarnje obavjestenje: MOZDA samo ako je ukljuceno, ali mecavu uvijek javi. */
+    static boolean worthTelling(int answer, boolean blizzard, boolean maybeToo) {
+        return answer == Forecast.YES || (answer == Forecast.MAYBE && (maybeToo || blizzard));
+    }
+
     static boolean suddenRain(int previous, int answer, long sinceLastAlert) {
         return answer == Forecast.YES && previous != Forecast.YES && sinceLastAlert >= ALERT_GAP_MS;
     }

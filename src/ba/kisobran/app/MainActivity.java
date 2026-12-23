@@ -682,6 +682,10 @@ public class MainActivity extends Activity {
                 String.format(Locale.ROOT, "%02d:%02d", m / 60, m % 60), new View.OnClickListener() {
                     @Override public void onClick(View v) { pickTime(); }
                 }));
+        rest.add(toggle(body, R.drawable.ic_help, tr(Text.K.MAYBE_TOO), tr(Text.K.MAYBE_INFO), Reminder.maybeToo(this),
+                new Toggled() {
+                    @Override public void set(boolean on) { Reminder.setMaybeToo(MainActivity.this, on); }
+                }));
         rest.add(toggle(body, R.drawable.ic_bolt, tr(Text.K.SUDDEN), tr(Text.K.SUDDEN_INFO), Reminder.watching(this),
                 new Toggled() {
                     @Override public void set(boolean on) { Reminder.setWatching(MainActivity.this, on); }

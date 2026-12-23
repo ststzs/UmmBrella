@@ -19,7 +19,8 @@ final class Text {
         CLEAR, PARTLY, CLOUDY, FOG, DRIZZLE, RAIN, HEAVY_RAIN, FREEZING, SNOW, HEAVY_SNOW,
         THUNDER, HAIL, BLIZZARD, NO_USE,
         UPDATE, UPDATE_HOW, DOWNLOAD, LATER,
-        NOTIFY_INFO, TIME_INFO, SUDDEN_INFO, PLACES_INFO, TRY_INFO, BACKGROUND_INFO
+        NOTIFY_INFO, TIME_INFO, SUDDEN_INFO, PLACES_INFO, TRY_INFO, BACKGROUND_INFO,
+        MAYBE_TOO, MAYBE_INFO
     }
 
     static final String DEFAULT = "en";
@@ -62,7 +63,8 @@ final class Text {
             "UmmBrella %s is available", "Download the new version, then open the file to install it.", "Download", "Later",
             "Once a day, only when you may need an umbrella", "When I check today's forecast",
             "I let you know if the forecast turns to rain, until 21:00", "Each place gets its own notification",
-            "Sends today's notification right away", "So the phone doesn't delay or block notifications"
+            "Sends today's notification right away", "So the phone doesn't delay or block notifications",
+            "Also when it says maybe", "Turn off to hear from me only when you surely need an umbrella"
         },
         { // sr
             "DA", "MOŽDA", "NE", "Ponesi kišobran", "Pada snijeg, ponesi kišobran",
@@ -89,7 +91,8 @@ final class Text {
             "Dostupna je UmmBrella %s", "Preuzmi novu verziju, pa otvori fajl da je instaliraš.", "Preuzmi", "Kasnije",
             "Jednom dnevno, samo kad ti može zatrebati kišobran", "Kad provjeravam prognozu za taj dan",
             "Javim ti ako se prognoza promijeni na kišu, do 21:00", "Svako mjesto ima svoje obavještenje",
-            "Odmah šalje današnje obavještenje", "Da telefon ne odlaže i ne blokira obavještenja"
+            "Odmah šalje današnje obavještenje", "Da telefon ne odlaže i ne blokira obavještenja",
+            "Javi i kad je možda", "Isključi da ti javim samo kad kišobran sigurno treba"
         },
         { // ro
             "DA", "POATE", "NU", "Ia umbrela", "Va ninge, ia umbrela",
@@ -116,7 +119,8 @@ final class Text {
             "UmmBrella %s este disponibilă", "Descarcă noua versiune, apoi deschide fișierul ca s-o instalezi.", "Descarcă", "Mai târziu",
             "O dată pe zi, doar când s-ar putea să ai nevoie de umbrelă", "Când verific prognoza pentru ziua respectivă",
             "Te anunț dacă prognoza se schimbă în ploaie, până la 21:00", "Fiecare loc are notificarea lui",
-            "Trimite imediat notificarea de azi", "Ca telefonul să nu întârzie sau să blocheze notificările"
+            "Trimite imediat notificarea de azi", "Ca telefonul să nu întârzie sau să blocheze notificările",
+            "Și când răspunsul e „poate”", "Dezactivează ca să te anunț doar când ai sigur nevoie de umbrelă"
         },
         { // zh
             "要", "可能", "不用", "带上雨伞", "会下雪，带上雨伞",
@@ -143,7 +147,8 @@ final class Text {
             "UmmBrella %s 已发布", "下载新版本，然后打开文件进行安装。", "下载", "稍后",
             "每天一次，仅在可能需要雨伞时通知", "查看当天天气预报的时间",
             "如果预报转为有雨，会提醒你，直到 21:00", "每个地点单独通知",
-            "立即发送今天的通知", "避免手机延迟或拦截通知"
+            "立即发送今天的通知", "避免手机延迟或拦截通知",
+            "“可能”时也通知", "关闭后，只在确定需要带伞时通知"
         },
         { // zh-TW
             "要", "也許", "不用", "帶把傘", "會下雪，帶把傘",
@@ -170,7 +175,8 @@ final class Text {
             "UmmBrella %s 已推出", "下載新版本，然後開啟檔案進行安裝。", "下載", "稍後",
             "每天一次，只在可能需要雨傘時通知", "查看當天天氣預報的時間",
             "如果預報轉為有雨，會提醒你，直到 21:00", "每個地點分別通知",
-            "立即傳送今天的通知", "避免手機延遲或封鎖通知"
+            "立即傳送今天的通知", "避免手機延遲或封鎖通知",
+            "「也許」時也通知", "關閉後，只在確定需要帶傘時通知"
         },
         { // hi
             "हाँ", "शायद", "नहीं", "छाता ले जाएँ", "बर्फ़ गिरेगी, छाता ले जाएँ",
@@ -197,7 +203,8 @@ final class Text {
             "UmmBrella %s उपलब्ध है", "नया संस्करण डाउनलोड करें, फिर इंस्टॉल करने के लिए फ़ाइल खोलें।", "डाउनलोड करें", "बाद में",
             "दिन में एक बार, सिर्फ़ जब छाते की ज़रूरत पड़ सकती है", "उस दिन का पूर्वानुमान देखने का समय",
             "पूर्वानुमान बारिश में बदले तो 21:00 बजे तक बताता है", "हर स्थान की अलग सूचना",
-            "आज की सूचना तुरंत भेजता है", "ताकि फ़ोन सूचनाओं में देरी न करे या उन्हें न रोके"
+            "आज की सूचना तुरंत भेजता है", "ताकि फ़ोन सूचनाओं में देरी न करे या उन्हें न रोके",
+            "“शायद” होने पर भी बताएँ", "बंद करने पर तभी बताऊँगा जब छाता पक्का चाहिए"
         },
         { // es
             "SÍ", "QUIZÁS", "NO", "Lleva paraguas", "Va a nevar, lleva paraguas",
@@ -224,7 +231,8 @@ final class Text {
             "UmmBrella %s ya está disponible", "Descarga la nueva versión y abre el archivo para instalarla.", "Descargar", "Más tarde",
             "Una vez al día, solo si puedes necesitar paraguas", "Cuándo consulto el pronóstico del día",
             "Te aviso si el pronóstico cambia a lluvia, hasta las 21:00", "Cada lugar tiene su propia notificación",
-            "Envía ahora mismo la notificación de hoy", "Para que el teléfono no retrase ni bloquee las notificaciones"
+            "Envía ahora mismo la notificación de hoy", "Para que el teléfono no retrase ni bloquee las notificaciones",
+            "Avisar también si es «quizás»", "Desactívalo para que te avise solo cuando seguro necesites paraguas"
         },
         { // ar
             "نعم", "ربما", "لا", "خذ مظلة", "ستتساقط الثلوج، خذ مظلة",
@@ -251,7 +259,8 @@ final class Text {
             "يتوفر UmmBrella %s", "نزّل الإصدار الجديد، ثم افتح الملف لتثبيته.", "تنزيل", "لاحقًا",
             "مرة واحدة يوميًا، فقط عندما قد تحتاج إلى مظلة", "وقت التحقق من توقعات اليوم",
             "أنبهك إذا تغيرت التوقعات إلى مطر، حتى الساعة 21:00", "لكل مكان إشعار خاص به",
-            "يرسل إشعار اليوم فورًا", "حتى لا يؤخر الهاتف الإشعارات أو يحظرها"
+            "يرسل إشعار اليوم فورًا", "حتى لا يؤخر الهاتف الإشعارات أو يحظرها",
+            "التنبيه أيضًا عند «ربما»", "أوقفه ليصلك التنبيه فقط عندما تحتاج إلى مظلة بالتأكيد"
         },
         { // fr
             "OUI", "PEUT-ÊTRE", "NON", "Prends un parapluie", "Il va neiger, prends un parapluie",
@@ -278,7 +287,8 @@ final class Text {
             "UmmBrella %s est disponible", "Télécharge la nouvelle version, puis ouvre le fichier pour l'installer.", "Télécharger", "Plus tard",
             "Une fois par jour, seulement si un parapluie peut être utile", "Quand je consulte les prévisions du jour",
             "Je te préviens si la pluie s'annonce, jusqu'à 21:00", "Chaque lieu a sa propre notification",
-            "Envoie tout de suite la notification du jour", "Pour que le téléphone ne retarde pas et ne bloque pas les notifications"
+            "Envoie tout de suite la notification du jour", "Pour que le téléphone ne retarde pas et ne bloque pas les notifications",
+            "Aussi quand c'est « peut-être »", "Désactivez pour être averti seulement quand il faut vraiment un parapluie"
         },
         { // pt
             "SIM", "TALVEZ", "NÃO", "Leve um guarda-chuva", "Vai nevar, leve um guarda-chuva",
@@ -305,7 +315,8 @@ final class Text {
             "UmmBrella %s está disponível", "Baixe a nova versão e abra o arquivo para instalar.", "Baixar", "Mais tarde",
             "Uma vez por dia, só quando você pode precisar de guarda-chuva", "Quando consulto a previsão do dia",
             "Aviso se a previsão mudar para chuva, até as 21:00", "Cada lugar tem sua própria notificação",
-            "Envia agora a notificação de hoje", "Para o celular não atrasar nem bloquear as notificações"
+            "Envia agora a notificação de hoje", "Para o celular não atrasar nem bloquear as notificações",
+            "Avisar também quando for “talvez”", "Desative para receber aviso só quando o guarda-chuva for mesmo necessário"
         },
         { // ru
             "ДА", "ВОЗМОЖНО", "НЕТ", "Возьми зонт", "Будет снег, возьми зонт",
@@ -332,7 +343,8 @@ final class Text {
             "Доступна UmmBrella %s", "Скачай новую версию и открой файл, чтобы установить её.", "Скачать", "Позже",
             "Раз в день, только если может понадобиться зонт", "Когда я проверяю прогноз на день",
             "Сообщу, если прогноз сменится на дождь, до 21:00", "У каждого места своё уведомление",
-            "Сразу отправляет уведомление на сегодня", "Чтобы телефон не задерживал и не блокировал уведомления"
+            "Сразу отправляет уведомление на сегодня", "Чтобы телефон не задерживал и не блокировал уведомления",
+            "Сообщать и при «возможно»", "Выключите, чтобы получать уведомления, только когда зонт точно нужен"
         },
         { // de
             "JA", "VIELLEICHT", "NEIN", "Nimm einen Regenschirm mit", "Es schneit, nimm einen Schirm mit",
@@ -359,7 +371,8 @@ final class Text {
             "UmmBrella %s ist verfügbar", "Lade die neue Version herunter und öffne die Datei, um sie zu installieren.", "Herunterladen", "Später",
             "Einmal am Tag, nur wenn du einen Schirm brauchen könntest", "Wann ich die Vorhersage für den Tag prüfe",
             "Ich melde mich, wenn die Vorhersage auf Regen wechselt, bis 21:00", "Jeder Ort bekommt eine eigene Benachrichtigung",
-            "Schickt sofort die heutige Benachrichtigung", "Damit das Handy Benachrichtigungen nicht verzögert oder blockiert"
+            "Schickt sofort die heutige Benachrichtigung", "Damit das Handy Benachrichtigungen nicht verzögert oder blockiert",
+            "Auch bei „vielleicht“", "Ausschalten, um nur benachrichtigt zu werden, wenn du sicher einen Schirm brauchst"
         },
         { // it
             "SÌ", "FORSE", "NO", "Prendi l'ombrello", "Nevicherà, prendi l'ombrello",
@@ -386,7 +399,8 @@ final class Text {
             "UmmBrella %s è disponibile", "Scarica la nuova versione, poi apri il file per installarla.", "Scarica", "Più tardi",
             "Una volta al giorno, solo se può servirti l'ombrello", "Quando controllo le previsioni del giorno",
             "Ti avviso se le previsioni cambiano in pioggia, fino alle 21:00", "Ogni luogo ha la sua notifica",
-            "Invia subito la notifica di oggi", "Così il telefono non ritarda né blocca le notifiche"
+            "Invia subito la notifica di oggi", "Così il telefono non ritarda né blocca le notifiche",
+            "Avvisa anche con «forse»", "Disattiva per ricevere l'avviso solo quando l'ombrello serve di sicuro"
         },
         { // kk
             "ИӘ", "МҮМКІН", "ЖОҚ", "Қолшатыр ал", "Қар жауады, қолшатыр ал",
@@ -413,7 +427,8 @@ final class Text {
             "UmmBrella %s шықты", "Жаңа нұсқаны жүктеп ал, содан кейін орнату үшін файлды аш.", "Жүктеу", "Кейін",
             "Күніне бір рет, қолшатыр керек болуы мүмкін кезде ғана", "Күннің болжамын тексеретін уақыт",
             "Болжам жаңбырға өзгерсе, 21:00-ге дейін хабарлаймын", "Әр орынның өз хабарландыруы бар",
-            "Бүгінгі хабарландыруды бірден жібереді", "Телефон хабарландыруларды кешіктірмеуі және бұғаттамауы үшін"
+            "Бүгінгі хабарландыруды бірден жібереді", "Телефон хабарландыруларды кешіктірмеуі және бұғаттамауы үшін",
+            "«Мүмкін» болса да хабарлау", "Өшірсеңіз, қолшатыр міндетті керек болғанда ғана хабарлаймын"
         }
     };
 

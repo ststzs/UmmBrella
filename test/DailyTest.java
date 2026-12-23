@@ -28,6 +28,9 @@ public class DailyTest {
         check("NE pa DA", Daily.suddenRain(0, 2, 9 * H), true); check("MOZDA pa DA", Daily.suddenRain(1, 2, 9 * H), true);
         check("DA pa DA", Daily.suddenRain(2, 2, 9 * H), false); check("NE pa MOZDA", Daily.suddenRain(0, 1, 9 * H), false);
         check("prerano opet", Daily.suddenRain(0, 2, H), false); check("nepoznato pa DA", Daily.suddenRain(-1, 2, 9 * H), true);
+        check("jutro DA", Daily.worthTelling(2, false, false), true); check("jutro NE", Daily.worthTelling(0, false, true), false);
+        check("jutro MOZDA ukljuceno", Daily.worthTelling(1, false, true), true); check("jutro MOZDA iskljuceno", Daily.worthTelling(1, false, false), false);
+        check("mecava uvijek", Daily.worthTelling(1, true, false), true);
         check("DA ostaje uz MOZDA", Daily.remember(2, 1) == 2 && Daily.remember(2, 0) == 0, true);
         missed("2026-12-23T08:30:00", "2026-356", true); missed("2026-12-23T08:30:00", "2026-357", false);
         missed("2026-12-23T06:30:00", "2026-356", false); missed("2026-12-23T12:00:00", "2026-356", false);

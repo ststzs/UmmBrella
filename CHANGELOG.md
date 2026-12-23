@@ -9,6 +9,7 @@
 - Notifications moved to a small bell icon above the theme icon; the bell is crossed out when notifications are off
 - The app tells you when a new version is out on GitHub and offers the download
 - New look for the notification settings, with a short explanation of every option, and for the language and theme pickers
+- New switch in the notification settings: choose whether you also hear from the app when the answer is only "maybe"
 - The weather characters come alive when you open the app, refresh or switch places: the sun lowers its glasses and winks, the blizzard cloud gets angry and blows
 - Pull down to refresh, instead of the refresh button
 - Weather conditions in all 14 languages: clear, partly cloudy, cloudy, fog, drizzle, rain, heavy rain, freezing rain, snow, heavy snow, thunderstorm, hail and blizzard

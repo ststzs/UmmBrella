@@ -58,6 +58,10 @@ public class Reminder extends BroadcastReceiver {
         scheduleWatch(c);
     }
 
+    static boolean maybeToo(Context c) { return prefs(c).getBoolean("notifyMaybe", true); }
+
+    static void setMaybeToo(Context c, boolean on) { prefs(c).edit().putBoolean("notifyMaybe", on).apply(); }
+
     static int minutes(Context c) { return prefs(c).getInt("notifyAt", DEFAULT_MINUTES); }
 
     static boolean allowed(Context c) {
@@ -239,7 +243,7 @@ public class Reminder extends BroadcastReceiver {
                     put(c, "checked", k, 1);
                     seen(c, t.lat, t.lon, f.answer);
                 }
-                if (f.answer != Forecast.NO || test) {
+                if (test || Daily.worthTelling(f.answer, f.blizzard(), maybeToo(c))) {
                     String icon = f.blizzard() ? "🌨️ " : f.answer == Forecast.YES ? "☔ " : f.answer == Forecast.MAYBE ? "🌂 " : "😎 ";
                     notify(c, k, icon + label(c, t) + ": " + f.title(lang(c)),
                             f.subtitle(lang(c)) + "\n" + f.brief(lang(c)));
