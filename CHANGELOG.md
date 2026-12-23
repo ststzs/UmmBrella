@@ -7,6 +7,7 @@
 - A dropdown menu replaces the row of places: tap the place name to see every place with its weather and answer
 - Dots show how many places there are; swiping left or right still switches between them
 - Notifications moved to a small bell icon above the theme icon; the bell is crossed out when notifications are off
+- The app tells you when a new version is out on GitHub and offers the download
 - Pull down to refresh, instead of the refresh button
 - Weather conditions in all 14 languages: clear, partly cloudy, cloudy, fog, drizzle, rain, heavy rain, freezing rain, snow, heavy snow, thunderstorm, hail and blizzard
 - New icons for clouds, snow, thunderstorms and blizzards in all three styles

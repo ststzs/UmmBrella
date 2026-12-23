@@ -16,11 +16,12 @@ rm -rf build; mkdir -p build/classes build/test
     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Kisobran"
 mkdir -p build/gen; aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -I "$JAR"
 javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -bootclasspath $JAR -d build/classes src/ba/kisobran/app/*.java build/gen/ba/kisobran/app/R.java
-javac -encoding UTF-8 -d build/test src/ba/kisobran/app/{Forecast,Daily,Text,Palette}.java test/*.java
+javac -encoding UTF-8 -d build/test src/ba/kisobran/app/{Forecast,Daily,Text,Palette,Update}.java test/*.java
 java -Dstdout.encoding=UTF-8 -cp build/test ba.kisobran.app.ForecastTest
 java -Dstdout.encoding=UTF-8 -cp build/test ba.kisobran.app.TextTest
 java -Dstdout.encoding=UTF-8 -cp build/test ba.kisobran.app.DailyTest
 java -Dstdout.encoding=UTF-8 -cp build/test ba.kisobran.app.PaletteTest
+java -Dstdout.encoding=UTF-8 -cp build/test ba.kisobran.app.UpdateTest
 dalvik-exchange --dex --min-sdk-version=26 --output=build/classes.dex build/classes
 aapt package -f -M AndroidManifest.xml -S res -I $JAR -0 arsc -F build/u.apk
 (cd build && aapt add u.apk classes.dex >/dev/null)

@@ -17,7 +17,8 @@ final class Text {
         THEME, SKY, SUNSET, NATURE, MIDNIGHT,
         ICONS, COLORS, CHARACTERS, FLAT, LINES,
         CLEAR, PARTLY, CLOUDY, FOG, DRIZZLE, RAIN, HEAVY_RAIN, FREEZING, SNOW, HEAVY_SNOW,
-        THUNDER, HAIL, BLIZZARD, NO_USE
+        THUNDER, HAIL, BLIZZARD, NO_USE,
+        UPDATE, UPDATE_HOW, DOWNLOAD, LATER
     }
 
     static final String DEFAULT = "en";
@@ -61,7 +62,8 @@ final class Text {
             "Icons", "Colors", "Characters", "Colorful", "Lines",
             "Clear", "Partly cloudy", "Cloudy", "Fog", "Drizzle", "Rain",
             "Heavy rain", "Freezing rain", "Snow", "Heavy snow", "Thunderstorm", "Thunderstorm with hail",
-            "Blizzard", "An umbrella won't help, dress warmly"
+            "Blizzard", "An umbrella won't help, dress warmly",
+            "UmmBrella %s is available", "Download the new version, then open the file to install it.", "Download", "Later"
         },
         { // sr
             "DA", "MOŽDA", "NE", "Ponesi kišobran", "Pada snijeg, ponesi kišobran",
@@ -84,7 +86,8 @@ final class Text {
             "Ikonice", "Boje", "Likovi", "U boji", "Linije",
             "Vedro", "Djelimično oblačno", "Oblačno", "Magla", "Rosulja", "Kiša",
             "Jaka kiša", "Ledena kiša", "Snijeg", "Jak snijeg", "Grmljavina", "Grmljavina s gradom",
-            "Mećava", "Kišobran ne pomaže, obuci se toplo"
+            "Mećava", "Kišobran ne pomaže, obuci se toplo",
+            "Dostupna je UmmBrella %s", "Preuzmi novu verziju, pa otvori fajl da je instaliraš.", "Preuzmi", "Kasnije"
         },
         { // ro
             "DA", "POATE", "NU", "Ia umbrela", "Va ninge, ia umbrela",
@@ -107,7 +110,8 @@ final class Text {
             "Pictograme", "Culori", "Personaje", "Colorate", "Linii",
             "Senin", "Parțial noros", "Noros", "Ceață", "Burniță", "Ploaie",
             "Ploaie puternică", "Ploaie înghețată", "Ninsoare", "Ninsoare puternică", "Furtună", "Furtună cu grindină",
-            "Viscol", "Umbrela nu ajută, îmbracă-te gros"
+            "Viscol", "Umbrela nu ajută, îmbracă-te gros",
+            "UmmBrella %s este disponibilă", "Descarcă noua versiune, apoi deschide fișierul ca s-o instalezi.", "Descarcă", "Mai târziu"
         },
         { // zh
             "要", "可能", "不用", "带上雨伞", "会下雪，带上雨伞",
@@ -130,7 +134,8 @@ final class Text {
             "图标", "颜色", "卡通", "彩色", "线条",
             "晴", "多云", "阴", "雾", "毛毛雨", "雨",
             "大雨", "冻雨", "雪", "大雪", "雷暴", "雷暴伴冰雹",
-            "暴风雪", "雨伞没用，注意保暖"
+            "暴风雪", "雨伞没用，注意保暖",
+            "UmmBrella %s 已发布", "下载新版本，然后打开文件进行安装。", "下载", "稍后"
         },
         { // zh-TW
             "要", "也許", "不用", "帶把傘", "會下雪，帶把傘",
@@ -153,7 +158,8 @@ final class Text {
             "圖示", "顏色", "卡通", "彩色", "線條",
             "晴", "多雲", "陰", "霧", "毛毛雨", "雨",
             "大雨", "凍雨", "雪", "大雪", "雷雨", "雷雨夾冰雹",
-            "暴風雪", "雨傘沒有用，注意保暖"
+            "暴風雪", "雨傘沒有用，注意保暖",
+            "UmmBrella %s 已推出", "下載新版本，然後開啟檔案進行安裝。", "下載", "稍後"
         },
         { // hi
             "हाँ", "शायद", "नहीं", "छाता ले जाएँ", "बर्फ़ गिरेगी, छाता ले जाएँ",
@@ -176,7 +182,8 @@ final class Text {
             "आइकन", "रंग", "किरदार", "रंगीन", "रेखाएँ",
             "साफ़ आसमान", "आंशिक बादल", "बादल", "कोहरा", "बूंदाबांदी", "बारिश",
             "तेज़ बारिश", "जमने वाली बारिश", "बर्फ़बारी", "भारी बर्फ़बारी", "गरज के साथ तूफ़ान", "ओलों के साथ तूफ़ान",
-            "बर्फ़ीला तूफ़ान", "छाता काम नहीं आएगा, गर्म कपड़े पहनें"
+            "बर्फ़ीला तूफ़ान", "छाता काम नहीं आएगा, गर्म कपड़े पहनें",
+            "UmmBrella %s उपलब्ध है", "नया संस्करण डाउनलोड करें, फिर इंस्टॉल करने के लिए फ़ाइल खोलें।", "डाउनलोड करें", "बाद में"
         },
         { // es
             "SÍ", "QUIZÁS", "NO", "Lleva paraguas", "Va a nevar, lleva paraguas",
@@ -199,7 +206,8 @@ final class Text {
             "Iconos", "Colores", "Personajes", "A color", "Líneas",
             "Despejado", "Parcialmente nublado", "Nublado", "Niebla", "Llovizna", "Lluvia",
             "Lluvia fuerte", "Lluvia helada", "Nieve", "Nevada fuerte", "Tormenta", "Tormenta con granizo",
-            "Ventisca", "El paraguas no servirá, abrígate bien"
+            "Ventisca", "El paraguas no servirá, abrígate bien",
+            "UmmBrella %s ya está disponible", "Descarga la nueva versión y abre el archivo para instalarla.", "Descargar", "Más tarde"
         },
         { // ar
             "نعم", "ربما", "لا", "خذ مظلة", "ستتساقط الثلوج، خذ مظلة",
@@ -222,7 +230,8 @@ final class Text {
             "الأيقونات", "الألوان", "شخصيات", "ملونة", "خطوط",
             "صحو", "غائم جزئيًا", "غائم", "ضباب", "رذاذ", "مطر",
             "مطر غزير", "مطر متجمد", "ثلج", "ثلج كثيف", "عاصفة رعدية", "عاصفة رعدية مع برد",
-            "عاصفة ثلجية", "المظلة لن تفيد، ارتدِ ملابس دافئة"
+            "عاصفة ثلجية", "المظلة لن تفيد، ارتدِ ملابس دافئة",
+            "يتوفر UmmBrella %s", "نزّل الإصدار الجديد، ثم افتح الملف لتثبيته.", "تنزيل", "لاحقًا"
         },
         { // fr
             "OUI", "PEUT-ÊTRE", "NON", "Prends un parapluie", "Il va neiger, prends un parapluie",
@@ -245,7 +254,8 @@ final class Text {
             "Icônes", "Couleurs", "Personnages", "En couleur", "Lignes",
             "Dégagé", "Partiellement nuageux", "Nuageux", "Brouillard", "Bruine", "Pluie",
             "Forte pluie", "Pluie verglaçante", "Neige", "Fortes chutes de neige", "Orage", "Orage avec grêle",
-            "Blizzard", "Un parapluie ne servira à rien, couvre-toi bien"
+            "Blizzard", "Un parapluie ne servira à rien, couvre-toi bien",
+            "UmmBrella %s est disponible", "Télécharge la nouvelle version, puis ouvre le fichier pour l'installer.", "Télécharger", "Plus tard"
         },
         { // pt
             "SIM", "TALVEZ", "NÃO", "Leve um guarda-chuva", "Vai nevar, leve um guarda-chuva",
@@ -268,7 +278,8 @@ final class Text {
             "Ícones", "Cores", "Personagens", "Coloridos", "Linhas",
             "Céu limpo", "Parcialmente nublado", "Nublado", "Nevoeiro", "Garoa", "Chuva",
             "Chuva forte", "Chuva congelante", "Neve", "Neve forte", "Trovoada", "Trovoada com granizo",
-            "Nevasca", "O guarda-chuva não vai ajudar, agasalhe-se bem"
+            "Nevasca", "O guarda-chuva não vai ajudar, agasalhe-se bem",
+            "UmmBrella %s está disponível", "Baixe a nova versão e abra o arquivo para instalar.", "Baixar", "Mais tarde"
         },
         { // ru
             "ДА", "ВОЗМОЖНО", "НЕТ", "Возьми зонт", "Будет снег, возьми зонт",
@@ -291,7 +302,8 @@ final class Text {
             "Значки", "Цвета", "Персонажи", "Цветные", "Линии",
             "Ясно", "Переменная облачность", "Облачно", "Туман", "Морось", "Дождь",
             "Сильный дождь", "Ледяной дождь", "Снег", "Сильный снег", "Гроза", "Гроза с градом",
-            "Метель", "Зонт не поможет, оденься теплее"
+            "Метель", "Зонт не поможет, оденься теплее",
+            "Доступна UmmBrella %s", "Скачай новую версию и открой файл, чтобы установить её.", "Скачать", "Позже"
         },
         { // de
             "JA", "VIELLEICHT", "NEIN", "Nimm einen Regenschirm mit", "Es schneit, nimm einen Schirm mit",
@@ -314,7 +326,8 @@ final class Text {
             "Symbole", "Farben", "Figuren", "Bunt", "Linien",
             "Klar", "Teilweise bewölkt", "Bewölkt", "Nebel", "Nieselregen", "Regen",
             "Starker Regen", "Gefrierender Regen", "Schnee", "Starker Schneefall", "Gewitter", "Gewitter mit Hagel",
-            "Schneesturm", "Ein Schirm hilft nicht, zieh dich warm an"
+            "Schneesturm", "Ein Schirm hilft nicht, zieh dich warm an",
+            "UmmBrella %s ist verfügbar", "Lade die neue Version herunter und öffne die Datei, um sie zu installieren.", "Herunterladen", "Später"
         },
         { // it
             "SÌ", "FORSE", "NO", "Prendi l'ombrello", "Nevicherà, prendi l'ombrello",
@@ -337,7 +350,8 @@ final class Text {
             "Icone", "Colori", "Personaggi", "A colori", "Linee",
             "Sereno", "Parzialmente nuvoloso", "Nuvoloso", "Nebbia", "Pioviggine", "Pioggia",
             "Pioggia forte", "Pioggia gelata", "Neve", "Neve forte", "Temporale", "Temporale con grandine",
-            "Bufera di neve", "L'ombrello non serve, copriti bene"
+            "Bufera di neve", "L'ombrello non serve, copriti bene",
+            "UmmBrella %s è disponibile", "Scarica la nuova versione, poi apri il file per installarla.", "Scarica", "Più tardi"
         },
         { // kk
             "ИӘ", "МҮМКІН", "ЖОҚ", "Қолшатыр ал", "Қар жауады, қолшатыр ал",
@@ -360,7 +374,8 @@ final class Text {
             "Белгішелер", "Түстер", "Кейіпкерлер", "Түрлі түсті", "Сызықтар",
             "Ашық", "Ішінара бұлтты", "Бұлтты", "Тұман", "Сіркіреме жаңбыр", "Жаңбыр",
             "Қатты жаңбыр", "Мұздақ жаңбыр", "Қар", "Қалың қар", "Найзағай", "Бұршақты найзағай",
-            "Боран", "Қолшатыр көмектеспейді, жылы киін"
+            "Боран", "Қолшатыр көмектеспейді, жылы киін",
+            "UmmBrella %s шықты", "Жаңа нұсқаны жүктеп ал, содан кейін орнату үшін файлды аш.", "Жүктеу", "Кейін"
         }
     };
 

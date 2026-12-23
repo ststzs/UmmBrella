@@ -124,6 +124,7 @@ public class MainActivity extends Activity {
         super.onResume();
         updateBell();
         if (!busy && System.currentTimeMillis() - loadedAt > FRESH_MS) start();
+        checkUpdate();
     }
 
     @Override protected void onDestroy() {
@@ -132,6 +133,78 @@ public class MainActivity extends Activity {
         stopLocation();
         ui.removeCallbacksAndMessages(null);
         super.onDestroy();
+    }
+
+    // ---- Nova verzija na GitHubu ----
+
+    /** Broj repozitorija se ne mijenja ni kad se promijeni ime naloga; ime je rezerva. */
+    private static final String[] RELEASES = {
+            "https://api.github.com/repositories/1509073427/releases/latest",
+            "https://api.github.com/repos/ststzs/UmmBrella/releases/latest"};
+    private boolean checkingUpdate;
+
+    /** Najvise jednom dnevno, u pozadini; greske se zanemaruju do sljedeceg otvaranja. */
+    private void checkUpdate() {
+        if (checkingUpdate || !Update.due(prefs.getLong("updateChecked", 0), System.currentTimeMillis(),
+                Update.CHECK_MS)) return;
+        checkingUpdate = true;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String json = null;
+                try {
+                    try {
+                        json = get(RELEASES[0]);
+                    } catch (IllegalStateException e) {
+                        json = get(RELEASES[1]);
+                    }
+                } catch (Exception ignored) { }
+                final String found = json;
+                ui.post(new Runnable() {
+                    @Override public void run() {
+                        checkingUpdate = false;
+                        if (found != null) offerUpdate(found);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void offerUpdate(String json) {
+        final long now = System.currentTimeMillis();
+        prefs.edit().putLong("updateChecked", now).apply();
+        try {
+            JSONObject release = new JSONObject(json);
+            final String tag = release.getString("tag_name");
+            String installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            if (!Update.newer(tag, installed) || isFinishing()) return;
+            if (tag.equals(prefs.getString("updateLater", ""))
+                    && !Update.due(prefs.getLong("updateLaterAt", 0), now, Update.REMIND_MS)) return;
+            String apk = null;
+            JSONArray files = release.getJSONArray("assets");
+            for (int i = 0; i < files.length(); i++) {
+                String url = files.getJSONObject(i).getString("browser_download_url");
+                if (Update.trusted(url)) apk = url;
+            }
+            if (apk == null) return; // release bez APK-a se ne nudi
+            final Uri link = Uri.parse(apk);
+            new AlertDialog.Builder(this).setTitle(tr(Text.K.UPDATE, Update.version(tag)))
+                    .setMessage(tr(Text.K.UPDATE_HOW))
+                    .setPositiveButton(tr(Text.K.DOWNLOAD), new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) {
+                            try {
+                                startActivity(new Intent(Intent.ACTION_VIEW, link));
+                            } catch (ActivityNotFoundException ignored) { } // nema pregledaca
+                        }
+                    })
+                    .setNegativeButton(tr(Text.K.LATER), new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) { d.cancel(); }
+                    })
+                    .setOnCancelListener(new DialogInterface.OnCancelListener() {
+                        @Override public void onCancel(DialogInterface d) {
+                            prefs.edit().putString("updateLater", tag).putLong("updateLaterAt", now).apply();
+                        }
+                    }).show();
+        } catch (Exception ignored) { } // neocekivan odgovor
     }
 
     private void start() { start(false); }
