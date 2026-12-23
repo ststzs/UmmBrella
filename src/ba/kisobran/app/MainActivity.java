@@ -1,6 +1,7 @@
 package ba.kisobran.app;
 
 import android.Manifest;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.TimePickerDialog;
@@ -50,9 +51,12 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class MainActivity extends Activity {
     private static final int BLUE = 0xFF1E5AA8, ORANGE = 0xFFB4540A, SLATE = 0xFF4A5568;
@@ -73,7 +77,7 @@ public class MainActivity extends Activity {
     private boolean askedPermission, busy;
     private long loadedAt;
     /** Raste sa svakim novim zahtjevom; odgovori starih zahtjeva se odbacuju. */
-    private int request;
+    private volatile int request;
     private LocationListener listener;
 
     @Override protected void onCreate(Bundle state) {
@@ -105,11 +109,20 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    private void start() {
+    private void start() { start(false); }
+
+    private void start(boolean force) {
         final int id = ++request;
         stopLocation();
+        Loaded known = loaded.get(cacheKey(selected));
+        if (!force && known != null && known.fresh()) {
+            busy = false;
+            render(known);
+            return;
+        }
         busy = true;
-        show(SLATE, "⏳", "…", tr(Text.K.CHECKING), "", "");
+        // Boja ostaje ista dok ne stigne odgovor, da ekran ne treperi.
+        show(shownColor, "⏳", "…", tr(Text.K.CHECKING), "", "");
         if (selected >= 0) {
             JSONObject o = places.optJSONObject(selected);
             load(id, o.optDouble("lat"), o.optDouble("lon"), o.optString("name"));
@@ -135,6 +148,7 @@ public class MainActivity extends Activity {
     private void needCity() {
         busy = false;
         show(SLATE, "📍", tr(Text.K.WHERE), tr(Text.K.NO_LOCATION), "", "");
+        prefetch(request);
     }
 
     // ---- Lokacija ----
@@ -200,19 +214,14 @@ public class MainActivity extends Activity {
                         prefs.edit().putString("lastLocation", new JSONObject().put("name", where)
                                 .put("lat", lat).put("lon", lon).toString()).apply();
                     }
+                    final Loaded l = new Loaded(f, where, lat, lon);
                     post(id, new Runnable() {
                         @Override public void run() {
-                            loadedAt = System.currentTimeMillis();
-                            Reminder.seen(MainActivity.this, lat, lon, f.answer);
                             busy = false;
-                            int color = f.answer == Forecast.YES ? BLUE
-                                    : f.answer == Forecast.MAYBE ? SLATE : ORANGE;
-                            String e = f.answer == Forecast.YES ? "☔"
-                                    : f.answer == Forecast.MAYBE ? "🌂" : "😎";
-                            show(color, e, f.title(lang), f.subtitle(lang), f.details(lang),
-                                    "📍 " + (where.isEmpty() ? tr(Text.K.YOUR_LOCATION) : where));
-                            source.setText(tr(Text.K.SOURCE, f.source));
+                            loaded.put(name == null ? HERE : key(lat, lon), l);
+                            render(l);
                             askNotifications();
+                            prefetch(id);
                         }
                     });
                 } catch (final Exception e) {
@@ -223,6 +232,73 @@ public class MainActivity extends Activity {
                             show(SLATE, "📡", tr(Text.K.UNKNOWN), errorText(e), "", "");
                         }
                     });
+                }
+            }
+        }).start();
+    }
+
+    // ---- Vec ucitane prognoze, da prebacivanje izmedju mjesta bude trenutno ----
+
+    private static final String HERE = "here";
+    /** Koristi se samo na glavnoj niti. */
+    private final Map<String, Loaded> loaded = new HashMap<>();
+
+    private static final class Loaded {
+        final Forecast forecast;
+        final String where;
+        final double lat, lon;
+        final long at = System.currentTimeMillis();
+
+        Loaded(Forecast forecast, String where, double lat, double lon) {
+            this.forecast = forecast;
+            this.where = where;
+            this.lat = lat;
+            this.lon = lon;
+        }
+
+        boolean fresh() { return System.currentTimeMillis() - at <= FRESH_MS; }
+    }
+
+    private static String key(double lat, double lon) { return lat + "/" + lon; }
+
+    private String cacheKey(int index) {
+        if (index < 0) return HERE;
+        JSONObject o = places.optJSONObject(index);
+        return key(o.optDouble("lat"), o.optDouble("lon"));
+    }
+
+    private void render(Loaded l) {
+        Forecast f = l.forecast;
+        loadedAt = l.at;
+        Reminder.seen(this, l.lat, l.lon, f.answer);
+        int color = f.answer == Forecast.YES ? BLUE : f.answer == Forecast.MAYBE ? SLATE : ORANGE;
+        String e = f.answer == Forecast.YES ? "☔" : f.answer == Forecast.MAYBE ? "🌂" : "😎";
+        show(color, e, f.title(lang), f.subtitle(lang), f.details(lang),
+                "📍 " + (l.where.isEmpty() ? tr(Text.K.YOUR_LOCATION) : l.where));
+        source.setText(tr(Text.K.SOURCE, f.source));
+    }
+
+    /** U pozadini ucita ostala mjesta; greske se zanemaruju, ucitace se kad se otvore. */
+    private void prefetch(final int id) {
+        final List<JSONObject> missing = new ArrayList<>();
+        for (int i = 0; i < places.length(); i++) {
+            Loaded l = loaded.get(cacheKey(i));
+            if (l == null || !l.fresh()) missing.add(places.optJSONObject(i));
+        }
+        if (missing.isEmpty()) return;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                for (JSONObject o : missing) {
+                    if (id != request) return; // korisnik je vec presao na drugo mjesto
+                    final double lat = o.optDouble("lat"), lon = o.optDouble("lon");
+                    try {
+                        final Loaded l = new Loaded(forecast(lat, lon), o.optString("name"), lat, lon);
+                        ui.post(new Runnable() {
+                            @Override public void run() { loaded.put(key(lat, lon), l); }
+                        });
+                    } catch (Exception e) {
+                        return;
+                    }
                 }
             }
         }).start();
@@ -676,7 +752,7 @@ public class MainActivity extends Activity {
         place = text(box, 16, false, 20);
         Button refresh = button(box, tr(Text.K.REFRESH), 36);
         refresh.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { start(); }
+            @Override public void onClick(View v) { start(true); }
         });
         bell = button(box, "", 12);
         bell.setTextSize(15);
@@ -717,6 +793,7 @@ public class MainActivity extends Activity {
         source.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
         root.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
         setContentView(root);
+        paint(shownColor);
         swipes = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
                 if (a == null || onTabs) return false;
@@ -756,10 +833,29 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    private void show(int color, String i, String t, String s, String d, String p) {
+    private int shownColor = SLATE;
+    private ValueAnimator fade;
+
+    private void fadeTo(int color) {
+        if (color == shownColor) return;
+        int from = fade != null && fade.isRunning() ? (Integer) fade.getAnimatedValue() : shownColor;
+        if (fade != null) fade.cancel();
+        shownColor = color;
+        fade = ValueAnimator.ofArgb(from, color).setDuration(220);
+        fade.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(ValueAnimator a) { paint((Integer) a.getAnimatedValue()); }
+        });
+        fade.start();
+    }
+
+    private void paint(int color) {
         root.setBackgroundColor(color);
         getWindow().setStatusBarColor(color);
         getWindow().setNavigationBarColor(color);
+    }
+
+    private void show(int color, String i, String t, String s, String d, String p) {
+        fadeTo(color);
         source.setText("");
         icon.setText(i);
         title.setText(t);

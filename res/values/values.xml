@@ -2,7 +2,8 @@
 <resources>
     <string name="app_name">UmmBrella</string>
     <color name="icon_bg">#1E5AA8</color>
+    <color name="slate">#4A5568</color>
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/icon_bg</item>
+        <item name="android:windowBackground">@color/slate</item>
     </style>
 </resources>
