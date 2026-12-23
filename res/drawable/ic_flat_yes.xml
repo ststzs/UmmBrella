@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="212" android:viewportHeight="212">
+    <group android:translateX="6" android:translateY="6">
+        <group android:rotation="0" android:pivotX="100" android:pivotY="100">
+            <path android:strokeColor="#F8FAFC" android:strokeWidth="9" android:strokeAlpha="1"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M100,34 V20 M100,100 V160 a14,14 0 0 1 -28,0" />
+            <path android:fillColor="#FFC53D" android:fillAlpha="1"
+                android:pathData="M100,34 C56,34 24,68 22,110 C33,99 48,99 60,110 C71,98 89,98 100,110 C111,98 129,98 140,110 C152,99 167,99 178,110 C176,68 144,34 100,34 Z" />
+            <path android:fillColor="#FF8A3D" android:fillAlpha="1"
+                android:pathData="M100,34 C76,48 62,78 60,110 C71,98 89,98 100,110 C111,98 129,98 140,110 C138,78 124,48 100,34 Z" />
+            <path android:fillColor="#FFC53D" android:fillAlpha="1"
+                android:pathData="M100,34 C90,56 88,80 88,102 C93,103 97,106 100,110 C103,106 107,103 112,102 C112,80 110,56 100,34 Z" />
+            <path android:fillColor="#7DD3FC" android:fillAlpha="1"
+                android:pathData="M34,24.8 c7.7,9.9 9.9,15.4 9.9,19.8 a9.9,9.9 0 0 1 -19.8,0 c0,-4.4 2.2,-9.9 9.9,-19.8 Z" />
+            <path android:fillColor="#7DD3FC" android:fillAlpha="1"
+                android:pathData="M166,24.8 c7.7,9.9 9.9,15.4 9.9,19.8 a9.9,9.9 0 0 1 -19.8,0 c0,-4.4 2.2,-9.9 9.9,-19.8 Z" />
+            <path android:fillColor="#BAE6FD" android:fillAlpha="1"
+                android:pathData="M12,62.4 c5.6,7.2 7.2,11.2 7.2,14.4 a7.2,7.2 0 0 1 -14.4,0 c0,-3.2 1.6,-7.2 7.2,-14.4 Z" />
+            <path android:fillColor="#BAE6FD" android:fillAlpha="1"
+                android:pathData="M188,62.4 c5.6,7.2 7.2,11.2 7.2,14.4 a7.2,7.2 0 0 1 -14.4,0 c0,-3.2 1.6,-7.2 7.2,-14.4 Z" />
+        </group>
+    </group>
+</vector>

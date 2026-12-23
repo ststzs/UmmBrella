@@ -14,7 +14,8 @@ final class Text {
         NOTIFICATION, BELL_AT, BELL_OFF, BELL_ALLOW, NO_PLACES, CHANGE_TIME, SUDDEN, TRY_NOW,
         TURN_OFF, CHOOSE_PLACES, BACKGROUND, NOTIFY_FOR, DONE,
         OPEN_APP, CHOOSE_IN_MENU, FAILED, WEATHER_CHANGED, LANGUAGE,
-        THEME, SKY, SUNSET, NATURE, MIDNIGHT
+        THEME, SKY, SUNSET, NATURE, MIDNIGHT,
+        ICONS, COLORS, CHARACTERS, FLAT, LINES
     }
 
     static final String DEFAULT = "en";
@@ -40,7 +41,8 @@ final class Text {
             "Turn off all", "Choose places", "Allow background activity", "Notify me for", "Done",
             "Open the app so I can find your location", "Choose them in the notification menu",
             "I couldn't check the forecast for all places", "%s: weather change", "Language",
-            "Theme", "Sky", "Sunset", "Nature", "Midnight"
+            "Theme", "Sky", "Sunset", "Nature", "Midnight",
+            "Icons", "Colors", "Characters", "Colorful", "Lines"
         },
         { // sr
             "DA", "MOŽDA", "NE", "Ponesi kišobran", "Pada snijeg, ponesi kišobran",
@@ -59,7 +61,8 @@ final class Text {
             "Isključi sve", "Izaberi mjesta", "Dozvoli rad u pozadini", "Obavještenja za", "Gotovo",
             "Otvori aplikaciju da odredim mjesto", "Izaberi ih u meniju za obavještenja",
             "Nisam uspio provjeriti prognozu za sva mjesta", "%s: promjena vremena", "Jezik",
-            "Tema", "Nebo", "Zalazak", "Priroda", "Ponoć"
+            "Tema", "Nebo", "Zalazak", "Priroda", "Ponoć",
+            "Ikonice", "Boje", "Likovi", "U boji", "Linije"
         },
         { // ro
             "DA", "POATE", "NU", "Ia umbrela", "Va ninge, ia umbrela",
@@ -78,7 +81,8 @@ final class Text {
             "Dezactivează tot", "Alege locurile", "Permite activitatea în fundal", "Notificări pentru", "Gata",
             "Deschide aplicația ca să îți găsesc locația", "Alege-le din meniul de notificări",
             "Nu am putut verifica prognoza pentru toate locurile", "%s: schimbare de vreme", "Limbă",
-            "Temă", "Cer", "Apus", "Natură", "Miezul nopții"
+            "Temă", "Cer", "Apus", "Natură", "Miezul nopții",
+            "Pictograme", "Culori", "Personaje", "Colorate", "Linii"
         },
         { // zh
             "要", "可能", "不用", "带上雨伞", "会下雪，带上雨伞",
@@ -97,7 +101,8 @@ final class Text {
             "全部关闭", "选择地点", "允许后台运行", "接收以下地点的通知", "完成",
             "打开应用以确定你的位置", "请在通知菜单中选择",
             "未能查看所有地点的天气预报", "%s：天气有变", "语言",
-            "主题", "天空", "日落", "自然", "午夜"
+            "主题", "天空", "日落", "自然", "午夜",
+            "图标", "颜色", "卡通", "彩色", "线条"
         },
         { // hi
             "हाँ", "शायद", "नहीं", "छाता ले जाएँ", "बर्फ़ गिरेगी, छाता ले जाएँ",
@@ -116,7 +121,8 @@ final class Text {
             "सब बंद करें", "स्थान चुनें", "बैकग्राउंड में चलने की अनुमति दें", "इन स्थानों की सूचना", "हो गया",
             "स्थान पता करने के लिए ऐप खोलें", "इन्हें सूचना मेनू में चुनें",
             "सभी स्थानों का पूर्वानुमान नहीं देखा जा सका", "%s: मौसम में बदलाव", "भाषा",
-            "थीम", "आसमान", "सूर्यास्त", "प्रकृति", "आधी रात"
+            "थीम", "आसमान", "सूर्यास्त", "प्रकृति", "आधी रात",
+            "आइकन", "रंग", "किरदार", "रंगीन", "रेखाएँ"
         },
         { // es
             "SÍ", "QUIZÁS", "NO", "Lleva paraguas", "Va a nevar, lleva paraguas",
@@ -135,7 +141,8 @@ final class Text {
             "Desactivar todo", "Elegir lugares", "Permitir actividad en segundo plano", "Notificaciones para", "Listo",
             "Abre la aplicación para encontrar tu ubicación", "Elígelos en el menú de notificaciones",
             "No pude consultar el pronóstico de todos los lugares", "%s: cambio de tiempo", "Idioma",
-            "Tema", "Cielo", "Atardecer", "Naturaleza", "Medianoche"
+            "Tema", "Cielo", "Atardecer", "Naturaleza", "Medianoche",
+            "Iconos", "Colores", "Personajes", "A color", "Líneas"
         },
         { // ar
             "نعم", "ربما", "لا", "خذ مظلة", "ستتساقط الثلوج، خذ مظلة",
@@ -154,7 +161,8 @@ final class Text {
             "إيقاف الكل", "اختيار الأماكن", "السماح بالعمل في الخلفية", "إشعارات لـ", "تم",
             "افتح التطبيق لتحديد موقعك", "اخترها من قائمة الإشعارات",
             "تعذر التحقق من التوقعات لجميع الأماكن", "%s: تغير في الطقس", "اللغة",
-            "المظهر", "السماء", "الغروب", "الطبيعة", "منتصف الليل"
+            "المظهر", "السماء", "الغروب", "الطبيعة", "منتصف الليل",
+            "الأيقونات", "الألوان", "شخصيات", "ملونة", "خطوط"
         },
         { // fr
             "OUI", "PEUT-ÊTRE", "NON", "Prends un parapluie", "Il va neiger, prends un parapluie",
@@ -173,7 +181,8 @@ final class Text {
             "Tout désactiver", "Choisir les lieux", "Autoriser l'activité en arrière-plan", "Notifications pour", "Terminé",
             "Ouvre l'application pour trouver ta position", "Choisis-les dans le menu des notifications",
             "Je n'ai pas pu vérifier les prévisions de tous les lieux", "%s : changement de temps", "Langue",
-            "Thème", "Ciel", "Coucher de soleil", "Nature", "Minuit"
+            "Thème", "Ciel", "Coucher de soleil", "Nature", "Minuit",
+            "Icônes", "Couleurs", "Personnages", "En couleur", "Lignes"
         },
         { // pt
             "SIM", "TALVEZ", "NÃO", "Leve um guarda-chuva", "Vai nevar, leve um guarda-chuva",
@@ -192,7 +201,8 @@ final class Text {
             "Desativar tudo", "Escolher lugares", "Permitir atividade em segundo plano", "Notificações para", "Pronto",
             "Abra o aplicativo para encontrar sua localização", "Escolha no menu de notificações",
             "Não consegui consultar a previsão de todos os lugares", "%s: mudança no tempo", "Idioma",
-            "Tema", "Céu", "Pôr do sol", "Natureza", "Meia-noite"
+            "Tema", "Céu", "Pôr do sol", "Natureza", "Meia-noite",
+            "Ícones", "Cores", "Personagens", "Coloridos", "Linhas"
         },
         { // ru
             "ДА", "ВОЗМОЖНО", "НЕТ", "Возьми зонт", "Будет снег, возьми зонт",
@@ -211,7 +221,8 @@ final class Text {
             "Выключить все", "Выбрать места", "Разрешить работу в фоне", "Уведомления для", "Готово",
             "Открой приложение, чтобы определить место", "Выбери их в меню уведомлений",
             "Не удалось проверить прогноз для всех мест", "%s: погода меняется", "Язык",
-            "Тема", "Небо", "Закат", "Природа", "Полночь"
+            "Тема", "Небо", "Закат", "Природа", "Полночь",
+            "Значки", "Цвета", "Персонажи", "Цветные", "Линии"
         },
         { // de
             "JA", "VIELLEICHT", "NEIN", "Nimm einen Regenschirm mit", "Es schneit, nimm einen Schirm mit",
@@ -230,7 +241,8 @@ final class Text {
             "Alles ausschalten", "Orte auswählen", "Hintergrundaktivität erlauben", "Benachrichtigungen für", "Fertig",
             "Öffne die App, damit ich deinen Standort finde", "Wähle sie im Benachrichtigungsmenü",
             "Ich konnte die Vorhersage nicht für alle Orte prüfen", "%s: Wetteränderung", "Sprache",
-            "Design", "Himmel", "Sonnenuntergang", "Natur", "Mitternacht"
+            "Design", "Himmel", "Sonnenuntergang", "Natur", "Mitternacht",
+            "Symbole", "Farben", "Figuren", "Bunt", "Linien"
         }
     };
 

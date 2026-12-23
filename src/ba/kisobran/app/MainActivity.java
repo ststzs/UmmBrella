@@ -13,7 +13,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.location.Address;
 import android.location.Geocoder;
@@ -28,6 +30,9 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ImageSpan;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -74,7 +79,8 @@ public class MainActivity extends Activity {
     private boolean onTabs;
     private LinearLayout root, tabs, content;
     private HorizontalScrollView tabScroll;
-    private TextView icon, title, subtitle, details, place, source;
+    private ImageView icon;
+    private TextView title, subtitle, details, place, source;
     private JSONArray places = new JSONArray();
     /** Izabrani tab: -1 je trenutna lokacija, inace indeks u places. */
     private int selected = -1;
@@ -90,6 +96,8 @@ public class MainActivity extends Activity {
         askedPermission = state != null && state.getBoolean("asked");
         lang = Reminder.lang(this); // prije svega sto pise u postavke
         theme = Palette.valid(prefs.getInt("theme", 0));
+        icons = prefs.getInt("icons", 0);
+        if (icons < 0 || icons >= ICONS.length) icons = 0;
         loadPlaces();
         buildUi();
         drawTabs();
@@ -103,7 +111,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        bell.setText(Reminder.label(this));
+        updateBell();
         if (!busy && System.currentTimeMillis() - loadedAt > FRESH_MS) start();
     }
 
@@ -127,7 +135,7 @@ public class MainActivity extends Activity {
         }
         busy = true;
         // Boja ostaje ista dok ne stigne odgovor, da ekran ne treperi.
-        show(shownMood, "⏳", "…", tr(Text.K.CHECKING), "", "");
+        show(shownMood, R.drawable.ic_loading, "…", tr(Text.K.CHECKING), "", "");
         if (selected >= 0) {
             JSONObject o = places.optJSONObject(selected);
             load(id, o.optDouble("lat"), o.optDouble("lon"), o.optString("name"));
@@ -144,7 +152,7 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
         if (code == 2) {
-            bell.setText(Reminder.label(this));
+            updateBell();
             return;
         }
         if (selected < 0) start();
@@ -152,7 +160,7 @@ public class MainActivity extends Activity {
 
     private void needCity() {
         busy = false;
-        show(CALM, "📍", tr(Text.K.WHERE), tr(Text.K.NO_LOCATION), "", "");
+        show(CALM, R.drawable.ic_place, tr(Text.K.WHERE), tr(Text.K.NO_LOCATION), "", "");
         prefetch(request);
     }
 
@@ -234,7 +242,7 @@ public class MainActivity extends Activity {
                         @Override public void run() {
                             busy = false;
                             loadedAt = 0;
-                            show(CALM, "📡", tr(Text.K.UNKNOWN), errorText(e), "", "");
+                            show(CALM, R.drawable.ic_offline, tr(Text.K.UNKNOWN), errorText(e), "", "");
                         }
                     });
                 }
@@ -276,9 +284,8 @@ public class MainActivity extends Activity {
         Forecast f = l.forecast;
         loadedAt = l.at;
         Reminder.seen(this, l.lat, l.lon, f.answer);
-        String e = f.answer == Forecast.YES ? "☔" : f.answer == Forecast.MAYBE ? "🌂" : "😎";
-        show(f.answer, e, f.title(lang), f.subtitle(lang), f.details(lang),
-                "📍 " + (l.where.isEmpty() ? tr(Text.K.YOUR_LOCATION) : l.where));
+        show(f.answer, ICONS[icons][f.answer], f.title(lang), f.subtitle(lang), f.details(lang),
+                l.where.isEmpty() ? tr(Text.K.YOUR_LOCATION) : l.where);
         source.setText(tr(Text.K.SOURCE, f.source));
     }
 
@@ -439,7 +446,7 @@ public class MainActivity extends Activity {
     private void notificationMenu() {
         if (!Reminder.enabled(this)) {
             Reminder.set(this, true, Reminder.minutes(this));
-            bell.setText(Reminder.label(this));
+            updateBell();
             if (Reminder.allowed(this)) return;
         }
         if (!Reminder.allowed(this)) {
@@ -462,7 +469,7 @@ public class MainActivity extends Activity {
                         } else if (w == 2) Reminder.test(MainActivity.this);
                         else if (w == 3) {
                             Reminder.set(MainActivity.this, false, Reminder.minutes(MainActivity.this));
-                            bell.setText(Reminder.label(MainActivity.this));
+                            updateBell();
                         } else if (w == 4) choosePlaces();
                         else allowBackground();
                     }
@@ -472,7 +479,7 @@ public class MainActivity extends Activity {
     private void choosePlaces() {
         String[] names = new String[places.length() + 1];
         boolean[] on = new boolean[names.length];
-        names[0] = "📍 " + tr(Text.K.MY_LOCATION);
+        names[0] = tr(Text.K.MY_LOCATION);
         on[0] = Reminder.here(this);
         for (int i = 1; i < names.length; i++) {
             names[i] = places.optJSONObject(i - 1).optString("name");
@@ -489,7 +496,7 @@ public class MainActivity extends Activity {
                             } catch (JSONException ignored) { }
                             savePlaces();
                         }
-                        bell.setText(Reminder.label(MainActivity.this));
+                        updateBell();
                     }
                 })
                 .setPositiveButton(tr(Text.K.DONE), null).show();
@@ -509,7 +516,7 @@ public class MainActivity extends Activity {
         new TimePickerDialog(this, new TimePickerDialog.OnTimeSetListener() {
             @Override public void onTimeSet(TimePicker v, int hour, int minute) {
                 Reminder.set(MainActivity.this, true, hour * 60 + minute);
-                bell.setText(Reminder.label(MainActivity.this));
+                updateBell();
             }
         }, m / 60, m % 60, true).show();
     }
@@ -604,13 +611,14 @@ public class MainActivity extends Activity {
     }
 
     private void drawTabs() {
-        bell.setText(Reminder.label(this));
+        updateBell();
         tabs.removeAllViews();
         for (int i = -1; i < places.length(); i++) {
             final int index = i;
-            final TextView t = tab(i < 0 ? "📍 " + tr(Text.K.MY_LOCATION)
+            final TextView t = tab(i < 0 ? tr(Text.K.MY_LOCATION)
                     : places.optJSONObject(i).optString("name"),
                     i == selected);
+            if (i < 0) t.setText(withIcon(R.drawable.ic_place, tr(Text.K.MY_LOCATION), t));
             t.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { select(index); }
             });
@@ -674,7 +682,7 @@ public class MainActivity extends Activity {
         final int id = ++request;
         stopLocation();
         busy = true;
-        show(CALM, "🔎", "…", tr(Text.K.SEARCHING, q), "", "");
+        show(CALM, R.drawable.ic_search, "…", tr(Text.K.SEARCHING, q), "", "");
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
@@ -690,7 +698,7 @@ public class MainActivity extends Activity {
                         @Override public void run() {
                             busy = false;
                             loadedAt = 0;
-                            show(CALM, "📡", tr(Text.K.UNKNOWN), errorText(e), "", "");
+                            show(CALM, R.drawable.ic_offline, tr(Text.K.UNKNOWN), errorText(e), "", "");
                         }
                     });
                 }
@@ -702,10 +710,10 @@ public class MainActivity extends Activity {
         busy = false;
         loadedAt = 0;
         if (r == null || r.length() == 0) {
-            show(CALM, "🤷", tr(Text.K.NOT_FOUND), tr(Text.K.NOT_FOUND_LONG), "", "");
+            show(CALM, R.drawable.ic_not_found, tr(Text.K.NOT_FOUND), tr(Text.K.NOT_FOUND_LONG), "", "");
             return;
         }
-        show(CALM, "📍", tr(Text.K.WHERE), tr(Text.K.PICK_TO_SEE), "", "");
+        show(CALM, R.drawable.ic_place, tr(Text.K.WHERE), tr(Text.K.PICK_TO_SEE), "", "");
         String[] names = new String[r.length()];
         for (int i = 0; i < names.length; i++) {
             JSONObject o = r.optJSONObject(i);
@@ -748,7 +756,8 @@ public class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setPadding(dp(24), dp(32), dp(24), dp(32));
-        icon = text(box, 88, false, 0);
+        icon = new ImageView(this);
+        box.addView(icon, new LinearLayout.LayoutParams(dp(136), dp(136)));
         title = text(box, 64, true, 8);
         subtitle = text(box, 24, false, 4);
         details = text(box, 17, false, 28);
@@ -813,6 +822,23 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void updateBell() {
+        bell.setText(withIcon(Reminder.active(this) ? R.drawable.ic_bell : R.drawable.ic_bell_off,
+                Reminder.label(this), bell));
+    }
+
+    /** Ikonica visine reda ispred teksta. */
+    private CharSequence withIcon(int image, String label, TextView target) {
+        if (label.isEmpty()) return label;
+        Drawable d = getDrawable(image);
+        Paint.FontMetricsInt m = target.getPaint().getFontMetricsInt();
+        int size = m.descent - m.ascent;
+        d.setBounds(0, 0, size, size);
+        SpannableString s = new SpannableString("\u00A0 " + label);
+        s.setSpan(new ImageSpan(d, ImageSpan.ALIGN_BOTTOM), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return s;
+    }
+
     private ImageView cornerIcon(LinearLayout box, int image, Text.K label) {
         ImageView v = new ImageView(this);
         v.setImageResource(image);
@@ -850,7 +876,14 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    private int theme, shownMood = CALM;
+    /** Stilovi ikonica, za svaki odgovor (NO, MAYBE, YES). Prvi je pocetni. */
+    private static final int[][] ICONS = {
+            {R.drawable.ic_char_no, R.drawable.ic_char_maybe, R.drawable.ic_char_yes},
+            {R.drawable.ic_flat_no, R.drawable.ic_flat_maybe, R.drawable.ic_flat_yes},
+            {R.drawable.ic_line_no, R.drawable.ic_line_maybe, R.drawable.ic_line_yes}};
+    private static final Text.K[] ICON_NAMES = {Text.K.CHARACTERS, Text.K.FLAT, Text.K.LINES};
+
+    private int theme, icons, shownMood = CALM;
     /** Boje koje su trenutno na ekranu, i usred prelaza. */
     private int[] painted;
     private GradientDrawable background;
@@ -904,52 +937,99 @@ public class MainActivity extends Activity {
 
     // ---- Teme ----
 
+    /** Prozor ostaje otvoren, pa se izbor odmah vidi i iza njega. */
     private void chooseTheme() {
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(dp(16), dp(12), dp(16), dp(4));
+        list.setPadding(dp(16), dp(8), dp(16), dp(4));
+        fillThemes(list);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
-        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle(tr(Text.K.THEME))
-                .setIcon(R.drawable.ic_theme).setView(scroll)
-                .setNegativeButton(tr(Text.K.CANCEL), null).create();
+        new AlertDialog.Builder(this).setTitle(tr(Text.K.THEME)).setIcon(R.drawable.ic_theme)
+                .setView(scroll).setPositiveButton(tr(Text.K.DONE), null).show();
+    }
+
+    private void fillThemes(final LinearLayout list) {
+        list.removeAllViews();
+        heading(list, Text.K.ICONS);
+        LinearLayout styles = new LinearLayout(this);
+        for (int i = 0; i < ICONS.length; i++) {
+            final int index = i;
+            LinearLayout card = option(i == icons);
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            for (int mood : new int[]{Forecast.YES, Forecast.MAYBE, Forecast.NO}) {
+                ImageView v = new ImageView(this);
+                v.setImageResource(ICONS[i][mood]);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
+                lp.bottomMargin = dp(4);
+                card.addView(v, lp);
+            }
+            TextView name = text(card, 13, i == icons, 2);
+            name.setText(tr(ICON_NAMES[i]));
+            card.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    icons = index;
+                    prefs.edit().putInt("icons", icons).apply();
+                    Loaded l = loaded.get(cacheKey(selected));
+                    if (!busy && loadedAt != 0 && l != null) render(l);
+                    fillThemes(list);
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            if (i > 0) lp.leftMargin = dp(6);
+            styles.addView(card, lp);
+        }
+        list.addView(styles, new LinearLayout.LayoutParams(-1, -2));
+
+        heading(list, Text.K.COLORS);
         for (int i = 0; i < Palette.COLORS.length; i++) {
             final int index = i;
-            LinearLayout item = new LinearLayout(this);
-            item.setOrientation(LinearLayout.VERTICAL);
-            item.setPadding(dp(10), dp(8), dp(10), dp(10));
-            if (i == theme) {
-                GradientDrawable frame = new GradientDrawable();
-                frame.setColor(0x1FFFFFFF);
-                frame.setStroke(dp(2), Color.WHITE);
-                frame.setCornerRadius(dp(16));
-                item.setBackground(frame);
-            }
+            LinearLayout item = option(i == theme);
             TextView name = text(item, 16, i == theme, 0);
-            name.setText((i == theme ? "✓ " : "") + tr(Palette.NAMES[i]));
+            name.setText(tr(Palette.NAMES[i]));
             name.setGravity(Gravity.START);
             LinearLayout row = new LinearLayout(this);
-            row.addView(preview(i, Forecast.YES, "☔", Text.K.YES), previewSize(0));
-            row.addView(preview(i, Forecast.MAYBE, "🌂", Text.K.MAYBE), previewSize(8));
-            row.addView(preview(i, Forecast.NO, "😎", Text.K.NO), previewSize(8));
+            row.addView(preview(i, Forecast.YES, Text.K.YES), previewSize(0));
+            row.addView(preview(i, Forecast.MAYBE, Text.K.MAYBE), previewSize(8));
+            row.addView(preview(i, Forecast.NO, Text.K.NO), previewSize(8));
             LinearLayout.LayoutParams rowSize = new LinearLayout.LayoutParams(-1, -2);
             rowSize.topMargin = dp(6);
             item.addView(row, rowSize);
             item.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    dialog.dismiss();
                     if (index == theme) return;
                     theme = index;
                     prefs.edit().putInt("theme", theme).apply();
                     background.setOrientation(gradient(theme, shownMood).getOrientation());
                     fadeColors();
+                    fillThemes(list);
                 }
             });
             LinearLayout.LayoutParams itemSize = new LinearLayout.LayoutParams(-1, -2);
             itemSize.bottomMargin = dp(6);
             list.addView(item, itemSize);
         }
-        dialog.show();
+    }
+
+    private void heading(LinearLayout list, Text.K key) {
+        TextView t = text(list, 14, true, 8);
+        t.setText(tr(key));
+        t.setTextColor(0xFFBDBDBD);
+        t.setGravity(Gravity.START);
+        t.setPadding(0, 0, 0, dp(6));
+    }
+
+    private LinearLayout option(boolean chosen) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setPadding(dp(8), dp(8), dp(8), dp(10));
+        item.setSelected(chosen);
+        GradientDrawable frame = new GradientDrawable();
+        frame.setColor(chosen ? 0x33FFFFFF : 0x12FFFFFF);
+        if (chosen) frame.setStroke(dp(2), Color.WHITE);
+        frame.setCornerRadius(dp(16));
+        item.setBackground(frame);
+        return item;
     }
 
     private LinearLayout.LayoutParams previewSize(int left) {
@@ -959,29 +1039,31 @@ public class MainActivity extends Activity {
     }
 
     /** Umanjen izgled ekrana za jedan odgovor. */
-    private View preview(int theme, int mood, String emoji, Text.K answer) {
+    private View preview(int theme, int mood, Text.K answer) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
         GradientDrawable g = gradient(theme, mood);
         g.setCornerRadius(dp(12));
         card.setBackground(g);
-        text(card, 26, false, 0).setText(emoji);
+        ImageView v = new ImageView(this);
+        v.setImageResource(ICONS[icons][mood]);
+        card.addView(v, new LinearLayout.LayoutParams(dp(50), dp(50)));
         TextView t = text(card, 12, true, 4);
         t.setText(tr(answer));
         t.setSingleLine(true);
         return card;
     }
 
-    private void show(int mood, String i, String t, String s, String d, String p) {
+    private void show(int mood, int i, String t, String s, String d, String p) {
         fadeTo(mood);
         source.setText("");
-        icon.setText(i);
+        icon.setImageResource(i);
         title.setText(t);
         subtitle.setText(s);
         details.setText(d);
         details.setVisibility(d.isEmpty() ? View.GONE : View.VISIBLE);
-        place.setText(p);
+        place.setText(withIcon(R.drawable.ic_place, p, place));
         place.setVisibility(p.isEmpty() ? View.GONE : View.VISIBLE);
     }
 

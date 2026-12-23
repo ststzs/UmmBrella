@@ -305,11 +305,14 @@ public class Reminder extends BroadcastReceiver {
                 .setContentIntent(open).setAutoCancel(true).build());
     }
 
+    /** Da li ce obavjestenja zaista stizati. */
+    static boolean active(Context c) { return enabled(c) && allowed(c) && anyChosen(c); }
+
     static String label(Context c) {
-        if (!enabled(c)) return "🔕 " + tr(c, Text.K.BELL_OFF);
-        if (!allowed(c)) return "🔕 " + tr(c, Text.K.BELL_ALLOW);
-        if (!anyChosen(c)) return "🔕 " + tr(c, Text.K.NO_PLACES);
-        return "🔔 " + tr(c, Text.K.BELL_AT,
+        if (!enabled(c)) return tr(c, Text.K.BELL_OFF);
+        if (!allowed(c)) return tr(c, Text.K.BELL_ALLOW);
+        if (!anyChosen(c)) return tr(c, Text.K.NO_PLACES);
+        return tr(c, Text.K.BELL_AT,
                 String.format(Locale.ROOT, "%02d:%02d", minutes(c) / 60, minutes(c) % 60));
     }
 }
