@@ -43,6 +43,7 @@ import android.text.Spanned;
 import android.text.style.ImageSpan;
 import android.text.TextUtils;
 import android.view.GestureDetector;
+import android.view.HapticFeedbackConstants;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -88,7 +89,8 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
     private String lang;
-    private ImageView bell, pullIcon;
+    private ImageView bell, newVersion, pullIcon;
+    private Updater updater;
     private ScrollView scroll;
     private GestureDetector swipes;
     /** Povlacenje nadolje za osvjezavanje. */
@@ -116,12 +118,15 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("p", MODE_PRIVATE);
         askedPermission = state != null && state.getBoolean("asked");
         lang = Reminder.lang(this); // prije svega sto pise u postavke
-        theme = Palette.valid(prefs.getInt("theme", 0));
+        theme = Palette.valid(prefs.getInt("theme", Palette.DEFAULT));
         icons = prefs.getInt("icons", 0);
         if (icons < 0 || icons >= ICONS.length) icons = 0;
         loadPlaces();
         buildUi();
+        updater = new Updater(this);
         drawHeader();
+        updateIcon();
+        updater.opened();
         Reminder.schedule(this, false);
     }
 
@@ -137,12 +142,14 @@ public class MainActivity extends Activity {
         if (!busy && System.currentTimeMillis() - loadedAt > FRESH_MS) start();
         else if (opened && !busy && shown != null) play(shown.forecast);
         opened = false;
+        updater.resumed();
         checkUpdate();
         if (panelFill != null) panelFill.run();
     }
 
     @Override protected void onDestroy() {
         stopMotion();
+        updater.close();
         if (menu != null) menu.dismiss();
         if (panel != null) {
             panel.setOnDismissListener(null);
@@ -189,41 +196,17 @@ public class MainActivity extends Activity {
     }
 
     private void offerUpdate(String json) {
-        final long now = System.currentTimeMillis();
-        prefs.edit().putLong("updateChecked", now).apply();
-        try {
-            JSONObject release = new JSONObject(json);
-            final String tag = release.getString("tag_name");
-            String installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            if (!Update.newer(tag, installed) || isFinishing()) return;
-            if (tag.equals(prefs.getString("updateLater", ""))
-                    && !Update.due(prefs.getLong("updateLaterAt", 0), now, Update.REMIND_MS)) return;
-            String apk = null;
-            JSONArray files = release.getJSONArray("assets");
-            for (int i = 0; i < files.length(); i++) {
-                String url = files.getJSONObject(i).getString("browser_download_url");
-                if (Update.trusted(url)) apk = url;
-            }
-            if (apk == null) return; // release bez APK-a se ne nudi
-            final Uri link = Uri.parse(apk);
-            dress(new AlertDialog.Builder(this).setTitle(tr(Text.K.UPDATE, Update.version(tag)))
-                    .setMessage(tr(Text.K.UPDATE_HOW))
-                    .setPositiveButton(tr(Text.K.DOWNLOAD), new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) {
-                            try {
-                                startActivity(new Intent(Intent.ACTION_VIEW, link));
-                            } catch (ActivityNotFoundException ignored) { } // nema pregledaca
-                        }
-                    })
-                    .setNegativeButton(tr(Text.K.LATER), new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) { d.cancel(); }
-                    })
-                    .setOnCancelListener(new DialogInterface.OnCancelListener() {
-                        @Override public void onCancel(DialogInterface d) {
-                            prefs.edit().putString("updateLater", tag).putLong("updateLaterAt", now).apply();
-                        }
-                    }).show());
-        } catch (Exception ignored) { } // neocekivan odgovor
+        prefs.edit().putLong("updateChecked", System.currentTimeMillis()).apply();
+        if (!isFinishing()) updater.found(json);
+    }
+
+    /** Ikonica iznad zvonca dok god postoji novija verzija; tackica znaci da je vec preuzeta. */
+    void updateIcon() {
+        boolean on = updater.available();
+        newVersion.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (!on) return;
+        newVersion.setImageResource(updater.downloaded() ? R.drawable.ic_update_ready : R.drawable.ic_update);
+        newVersion.setContentDescription(updater.title());
     }
 
     // ---- Animacija ikonice ----
@@ -753,7 +736,7 @@ public class MainActivity extends Activity {
         return g;
     }
 
-    private void dress(Dialog d) {
+    void dress(Dialog d) {
         d.getWindow().setBackgroundDrawable(new InsetDrawable(card(), dp(16)));
         if (!(d instanceof AlertDialog)) return;
         for (int which : new int[]{DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE}) {
@@ -1059,7 +1042,7 @@ public class MainActivity extends Activity {
             lp.leftMargin = lp.rightMargin = dp(3);
             dots.addView(dot, lp);
         }
-        if (menu != null) fillMenu();
+        if (menu != null && !dragging) fillMenu();
     }
 
     private void arrow(boolean open) {
@@ -1102,6 +1085,7 @@ public class MainActivity extends Activity {
             @Override public void onDismiss() {
                 menu = null;
                 menuRows = null;
+                dragging = false;
                 root.setForeground(null);
                 arrow(false);
             }
@@ -1149,6 +1133,18 @@ public class MainActivity extends Activity {
                         return true;
                     }
                 });
+                if (places.length() > 1) {
+                    ImageView handle = new ImageView(this);
+                    handle.setImageResource(R.drawable.ic_drag);
+                    handle.setImageAlpha(170);
+                    handle.setPadding(dp(8), dp(8), dp(8), dp(8));
+                    handle.setContentDescription(tr(Text.K.DRAG));
+                    handle.setOnTouchListener(new RowDrag(row, index));
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(40), dp(40));
+                    lp.setMarginStart(dp(4));
+                    lp.setMarginEnd(-dp(8));
+                    row.addView(handle, lp);
+                }
             }
         }
         View line = new View(this);
@@ -1163,6 +1159,113 @@ public class MainActivity extends Activity {
                         chooseCity();
                     }
                 });
+    }
+
+    // ---- Redoslijed mjesta ----
+
+    private boolean dragging;
+
+    /** Red ide za prstom, ostali mu prave mjesto; redoslijed se pamti kad se pusti. */
+    private final class RowDrag implements View.OnTouchListener {
+        private final View row;
+        private final int from;
+        private int to, startScroll;
+        private float startY, y;
+        private boolean active;
+        private LinearLayout rows;
+        private ScrollView list;
+
+        RowDrag(View row, int from) {
+            this.row = row;
+            this.from = from;
+        }
+
+        @Override public boolean onTouch(View v, MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    if (dragging || menuRows == null) return false;
+                    dragging = active = true;
+                    rows = menuRows;
+                    list = (ScrollView) rows.getParent();
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                    startY = y = e.getRawY();
+                    startScroll = list.getScrollY();
+                    to = from;
+                    GradientDrawable lifted = rounded(Palette.COLORS[theme][shownMood][1], 16);
+                    lifted.setStroke(dp(1), 0x99FFFFFF);
+                    row.setBackground(lifted);
+                    row.setElevation(dp(8));
+                    v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    row.postOnAnimation(scroller);
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    y = e.getRawY();
+                    follow();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    if (!active) break;
+                    active = false;
+                    if (!dragging) break; // spisak je u medjuvremenu zatvoren
+                    dragging = false;
+                    if (e.getActionMasked() == MotionEvent.ACTION_UP && to != from) movePlace(from, to);
+                    drawHeader();
+                    break;
+                default:
+            }
+            return true;
+        }
+
+        /** Dug spisak klizi kad se red dovuce do ivice. */
+        private final Runnable scroller = new Runnable() {
+            @Override public void run() {
+                if (!active || !dragging) return;
+                int[] at = new int[2];
+                list.getLocationOnScreen(at);
+                int edge = dp(48), step = y < at[1] + edge ? -dp(5) : y > at[1] + list.getHeight() - edge ? dp(5) : 0;
+                if (step != 0) {
+                    int before = list.getScrollY();
+                    list.scrollBy(0, step);
+                    if (list.getScrollY() != before) follow();
+                }
+                row.postOnAnimation(this);
+            }
+        };
+
+        private void follow() {
+            if (!active || !dragging) return;
+            // Prvi red je trenutna lokacija i ona ostaje na vrhu.
+            View first = rows.getChildAt(1), last = rows.getChildAt(places.length());
+            float dy = y - startY + list.getScrollY() - startScroll;
+            dy = Math.max(first.getTop() - row.getTop(), Math.min(last.getBottom() - row.getBottom(), dy));
+            row.setTranslationY(dy);
+            int target = from;
+            for (int i = 0; i < places.length(); i++) {
+                View other = rows.getChildAt(i + 1);
+                float middle = (other.getTop() + other.getBottom()) / 2f;
+                if (i < from && i < target && row.getTop() + dy < middle) target = i;
+                if (i > from && row.getBottom() + dy > middle) target = i;
+            }
+            if (target == to) return;
+            to = target;
+            for (int i = 0; i < places.length(); i++) {
+                if (i == from) continue;
+                int shift = i >= to && i < from ? row.getHeight() : i <= to && i > from ? -row.getHeight() : 0;
+                rows.getChildAt(i + 1).animate().translationY(shift).setDuration(140);
+            }
+        }
+    }
+
+    private void movePlace(int from, int to) {
+        List<Object> all = new ArrayList<>();
+        for (int i = 0; i < places.length(); i++) all.add(places.opt(i));
+        all.add(to, all.remove(from));
+        places = new JSONArray(all);
+        // Izabrano mjesto ostaje izabrano i na novom polozaju.
+        if (selected == from) selected = to;
+        else if (from < selected && selected <= to) selected--;
+        else if (to <= selected && selected < from) selected++;
+        savePlaces();
     }
 
     private LinearLayout row(LinearLayout list, int image, int size, String name, String under, boolean pin) {
@@ -1282,7 +1385,7 @@ public class MainActivity extends Activity {
 
     // ---- Jezik ----
 
-    private String tr(Text.K key, Object... args) { return Text.get(lang, key, args); }
+    String tr(Text.K key, Object... args) { return Text.get(lang, key, args); }
 
     private void chooseLanguage() {
         LinearLayout body = openPanel(R.drawable.ic_language, Text.K.LANGUAGE, false, null);
@@ -1401,6 +1504,11 @@ public class MainActivity extends Activity {
         bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // ikonice su uvijek lijevo
         LinearLayout icons = new LinearLayout(this);
         icons.setOrientation(LinearLayout.VERTICAL);
+        newVersion = cornerIcon(icons, R.drawable.ic_update, Text.K.DOWNLOAD);
+        newVersion.setVisibility(View.GONE);
+        newVersion.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { updater.open(); }
+        });
         bell = cornerIcon(icons, R.drawable.ic_bell, Text.K.NOTIFICATION);
         bell.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { notificationMenu(); }
@@ -1462,7 +1570,7 @@ public class MainActivity extends Activity {
         return v;
     }
 
-    private TextView text(LinearLayout box, int sp, boolean bold, int top) {
+    TextView text(LinearLayout box, int sp, boolean bold, int top) {
         TextView t = new TextView(this);
         t.setTextSize(sp);
         t.setTextColor(Color.WHITE);
@@ -1596,7 +1704,7 @@ public class MainActivity extends Activity {
         list.addView(styles, new LinearLayout.LayoutParams(-1, -2));
 
         heading(list, Text.K.COLORS);
-        for (int i = 0; i < Palette.COLORS.length; i++) {
+        for (final int i : Palette.ORDER) {
             final int index = i;
             LinearLayout item = option(i == theme);
             TextView name = text(item, 16, i == theme, 0);
@@ -1682,7 +1790,7 @@ public class MainActivity extends Activity {
         details.setVisibility(d.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    private int dp(int v) {
+    int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 }

@@ -11,5 +11,9 @@ final class Palette {
         {{0xFF1F0B05, 0xFFC2410C}, {0xFF0F1218, 0xFF4B5563}, {0xFF080D26, 0xFF1D4ED8}}
     };
 
-    static int valid(int theme) { return theme >= 0 && theme < COLORS.length ? theme : 0; }
+    /** Redoslijed u izboru. Broj teme se cuva u postavkama, zato se gornji nizovi ne premjestaju. */
+    static final int[] ORDER = {1, 0, 2, 3};
+    static final int DEFAULT = ORDER[0];
+
+    static int valid(int theme) { return theme >= 0 && theme < COLORS.length ? theme : DEFAULT; }
 }

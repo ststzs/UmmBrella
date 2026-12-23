@@ -198,6 +198,7 @@ public class Reminder extends BroadcastReceiver {
         final boolean test = TEST.equals(intent.getAction());
         final boolean watch = WATCH.equals(intent.getAction());
         if (!test && !watch && !CHECK.equals(intent.getAction())) { // paljenje, nova verzija, promjena sata
+            if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) Updater.clean(c);
             schedule(c, true);
             return;
         }

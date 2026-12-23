@@ -4,11 +4,11 @@ A small Android app (Android 8+) that tells you whether you need an umbrella tod
 
 - YES / MAYBE / NO for the rest of the day, comparing several weather models from [Open-Meteo](https://open-meteo.com/)
 - Shows what kind of weather it is: clear, cloudy, fog, drizzle, rain, freezing rain, snow, thunderstorm, hail or blizzard
-- A list with your current location and any places you add; swipe left or right to switch
+- A list with your current location and any places you add; drag to reorder them, swipe left or right to switch
 - A daily notification (07:00 by default) when you need an umbrella, plus alerts when the forecast suddenly turns to rain
-- Checks GitHub once a day, when you open it, and offers new versions
+- Checks GitHub once a day, when you open it, and downloads and installs new versions from inside the app
 - 14 languages, English by default
-- Four gradient themes and three icon styles
+- Four gradient themes (Sunset by default) and three icon styles
 
 See [what's new](CHANGELOG.md).
 

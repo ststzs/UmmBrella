@@ -1,5 +1,10 @@
 package ba.kisobran.app;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+
 /** Kada i za koju verziju ponuditi novi APK. Bez Android zavisnosti, da se moze testirati na JVM-u. */
 final class Update {
     static final long HOUR = 60 * 60 * 1000L;
@@ -39,4 +44,22 @@ final class Update {
 
     /** Preuzima se samo APK sa GitHuba. */
     static boolean trusted(String url) { return url.startsWith("https://github.com/") && url.endsWith(".apk"); }
+
+    /** Otisak iz GitHubovog odgovora, npr. "sha256:55c3..."; prazno ako ga nema. */
+    static String digest(String s) { return s.matches("sha256:[0-9a-f]{64}") ? s.substring(7) : ""; }
+
+    static String sha256(InputStream in) throws IOException {
+        try {
+            MessageDigest d = MessageDigest.getInstance("SHA-256");
+            byte[] b = new byte[8192];
+            for (int n; (n = in.read(b)) > 0; ) d.update(b, 0, n);
+            StringBuilder s = new StringBuilder();
+            for (byte x : d.digest()) s.append(String.format("%02x", x & 255));
+            return s.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+    }
+
+    static int percent(long done, long size) { return size <= 0 ? 0 : (int) Math.min(100, done * 100 / size); }
 }

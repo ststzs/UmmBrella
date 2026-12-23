@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.4
+
+### New
+
+- Change the order of your places: open the place menu and drag a place by the handle on the right
+- New versions download inside the app with a progress bar, then install from the same window, without opening the browser
+- If you choose "Later", a small update icon stays above the bell, so you can update whenever you want
+- The app remembers a downloaded update after you close it, and deletes the old file once the update is installed
+
+### Changed
+
+- Sunset is now the default theme and the first one in the list; a theme you already picked stays as it is
+
 ## 2.3
 
 ### New

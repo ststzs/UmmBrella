@@ -10,6 +10,11 @@ public class PaletteTest {
                 if (g.length != 2 || k < 4.5) throw new AssertionError(Integer.toHexString(x) + " kontrast " + k);
             }
         }
+        int seen = 0;
+        for (int i : Palette.ORDER) seen |= 1 << i;
+        if (Palette.ORDER.length != Palette.COLORS.length || seen != (1 << Palette.COLORS.length) - 1
+                || Palette.NAMES[Palette.DEFAULT] != Text.K.SUNSET || Palette.valid(9) != Palette.DEFAULT) throw new AssertionError("redoslijed");
+        System.out.println("ok  Zalazak je prvi i podrazumijevan");
         System.out.println("ok  bijeli tekst citljiv na svim temama");
     }
 }
