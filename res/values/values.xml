@@ -4,5 +4,15 @@
     <color name="slate">#4A5568</color>
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/slate</item>
+        <item name="android:colorAccent">#38BDF8</item>
+        <item name="android:timePickerDialogTheme">@style/ClockDialog</item>
+    </style>
+    <style name="ClockDialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#38BDF8</item>
+        <item name="android:timePickerStyle">@style/Clock</item>
+    </style>
+    <style name="Clock" parent="android:Widget.Material.TimePicker">
+        <item name="android:headerBackground">@android:color/transparent</item>
+        <item name="android:numbersBackgroundColor">#26FFFFFF</item>
     </style>
 </resources>

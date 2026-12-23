@@ -3,8 +3,8 @@ public class TextTest {
     static String spec(String s) { return s.replaceAll("%%", "").replaceAll("[^%]*(%[ds])?", "$1"); }
     public static void main(String[] a) {
         int n = Text.K.values().length;
-        if (Text.ALL.length != Text.CODES.length || Text.NAMES.length != Text.CODES.length || Text.choices().length != Text.CODES.length) throw new AssertionError("jezici");
-        System.out.println("ok  " + String.join(" | ", Text.choices()));
+        if (Text.ALL.length != Text.CODES.length || Text.NAMES.length != Text.CODES.length ) throw new AssertionError("jezici");
+        for (int i = 0; i < Text.CODES.length; i++) if (Text.flag(i).length() != 4) throw new AssertionError("zastavica");
         for (int l = 0; l < Text.CODES.length; l++) {
             if (Text.ALL[l].length != n) throw new AssertionError(Text.CODES[l] + " " + Text.ALL[l].length + " != " + n);
             for (int k = 0; k < n; k++) {

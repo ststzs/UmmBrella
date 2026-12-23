@@ -12,13 +12,14 @@ final class Text {
         ADD_PLACE, EXAMPLE, REMOVE_HINT, SEARCH, CANCEL, SEARCHING, NOT_FOUND, NOT_FOUND_LONG,
         PICK_TO_SEE, PICK_CITY, REMOVE_Q, REMOVE,
         NOTIFICATION, BELL_AT, BELL_OFF, BELL_ALLOW, NO_PLACES, CHANGE_TIME, SUDDEN, TRY_NOW,
-        TURN_OFF, CHOOSE_PLACES, BACKGROUND, NOTIFY_FOR, DONE,
+        CHOOSE_PLACES, BACKGROUND, NOTIFY_FOR, DONE,
         OPEN_APP, CHOOSE_IN_MENU, FAILED, WEATHER_CHANGED, LANGUAGE,
         THEME, SKY, SUNSET, NATURE, MIDNIGHT,
         ICONS, COLORS, CHARACTERS, FLAT, LINES,
         CLEAR, PARTLY, CLOUDY, FOG, DRIZZLE, RAIN, HEAVY_RAIN, FREEZING, SNOW, HEAVY_SNOW,
         THUNDER, HAIL, BLIZZARD, NO_USE,
-        UPDATE, UPDATE_HOW, DOWNLOAD, LATER
+        UPDATE, UPDATE_HOW, DOWNLOAD, LATER,
+        NOTIFY_INFO, TIME_INFO, SUDDEN_INFO, PLACES_INFO, TRY_INFO, BACKGROUND_INFO
     }
 
     static final String DEFAULT = "en";
@@ -28,16 +29,11 @@ final class Text {
     /** Drzave za zastavice; portugalski prevod je brazilski. */
     private static final String[] COUNTRIES = {"GB", "RS", "RO", "CN", "TW", "IN", "ES", "SA", "FR", "BR", "RU", "DE", "IT", "KZ"};
 
-    /** Zastavica i ime svakog jezika, za izbor. */
-    static String[] choices() {
-        String[] out = new String[NAMES.length];
-        for (int i = 0; i < out.length; i++) {
-            StringBuilder s = new StringBuilder();
-            for (char c : COUNTRIES[i].toCharArray()) s.appendCodePoint(0x1F1E6 + c - 'A');
-            // Oznaka smjera drzi zastavicu lijevo i uz arapsko ime.
-            out[i] = "\u200E" + s + "   " + NAMES[i];
-        }
-        return out;
+    /** Zastavica jezika, kao emoji. */
+    static String flag(int i) {
+        StringBuilder s = new StringBuilder();
+        for (char c : COUNTRIES[i].toCharArray()) s.appendCodePoint(0x1F1E6 + c - 'A');
+        return s.toString();
     }
 
     static final String[][] ALL = {
@@ -54,8 +50,8 @@ final class Text {
             "Searching: %s", "Not found", "I can't find that city",
             "Choose a city to see the forecast", "Choose a city", "Remove %s?", "Remove",
             "Notification", "Notification at %s", "Notification off", "Allow notifications",
-            "No places selected", "Change time", "Sudden changes during the day: %s", "Try it now",
-            "Turn off all", "Choose places", "Allow background activity", "Notify me for", "Done",
+            "No places selected", "Change time", "Sudden changes during the day", "Try it now",
+            "Choose places", "Allow background activity", "Notify me for", "Done",
             "Open the app so I can find your location", "Choose them in the notification menu",
             "I couldn't check the forecast for all places", "%s: weather change", "Language",
             "Theme", "Sky", "Sunset", "Nature", "Midnight",
@@ -63,7 +59,10 @@ final class Text {
             "Clear", "Partly cloudy", "Cloudy", "Fog", "Drizzle", "Rain",
             "Heavy rain", "Freezing rain", "Snow", "Heavy snow", "Thunderstorm", "Thunderstorm with hail",
             "Blizzard", "An umbrella won't help, dress warmly",
-            "UmmBrella %s is available", "Download the new version, then open the file to install it.", "Download", "Later"
+            "UmmBrella %s is available", "Download the new version, then open the file to install it.", "Download", "Later",
+            "Once a day, only when you may need an umbrella", "When I check today's forecast",
+            "I let you know if the forecast turns to rain, until 21:00", "Each place gets its own notification",
+            "Sends today's notification right away", "So the phone doesn't delay or block notifications"
         },
         { // sr
             "DA", "MOŽDA", "NE", "Ponesi kišobran", "Pada snijeg, ponesi kišobran",
@@ -78,8 +77,8 @@ final class Text {
             "Tražim: %s", "Nema ga", "Ne mogu da nađem taj grad",
             "Izaberi grad da vidim prognozu", "Izaberi grad", "Ukloniti %s?", "Ukloni",
             "Obavještenje", "Obavještenje u %s", "Obavještenje isključeno", "Dozvoli obavještenja",
-            "Nema izabranih mjesta", "Promijeni vrijeme", "Nagle promjene preko dana: %s", "Isprobaj odmah",
-            "Isključi sve", "Izaberi mjesta", "Dozvoli rad u pozadini", "Obavještenja za", "Gotovo",
+            "Nema izabranih mjesta", "Promijeni vrijeme", "Nagle promjene preko dana", "Isprobaj odmah",
+            "Izaberi mjesta", "Dozvoli rad u pozadini", "Obavještenja za", "Gotovo",
             "Otvori aplikaciju da odredim mjesto", "Izaberi ih u meniju za obavještenja",
             "Nisam uspio provjeriti prognozu za sva mjesta", "%s: promjena vremena", "Jezik",
             "Tema", "Nebo", "Zalazak", "Priroda", "Ponoć",
@@ -87,7 +86,10 @@ final class Text {
             "Vedro", "Djelimično oblačno", "Oblačno", "Magla", "Rosulja", "Kiša",
             "Jaka kiša", "Ledena kiša", "Snijeg", "Jak snijeg", "Grmljavina", "Grmljavina s gradom",
             "Mećava", "Kišobran ne pomaže, obuci se toplo",
-            "Dostupna je UmmBrella %s", "Preuzmi novu verziju, pa otvori fajl da je instaliraš.", "Preuzmi", "Kasnije"
+            "Dostupna je UmmBrella %s", "Preuzmi novu verziju, pa otvori fajl da je instaliraš.", "Preuzmi", "Kasnije",
+            "Jednom dnevno, samo kad ti može zatrebati kišobran", "Kad provjeravam prognozu za taj dan",
+            "Javim ti ako se prognoza promijeni na kišu, do 21:00", "Svako mjesto ima svoje obavještenje",
+            "Odmah šalje današnje obavještenje", "Da telefon ne odlaže i ne blokira obavještenja"
         },
         { // ro
             "DA", "POATE", "NU", "Ia umbrela", "Va ninge, ia umbrela",
@@ -102,8 +104,8 @@ final class Text {
             "Caut: %s", "Negăsit", "Nu găsesc acest oraș",
             "Alege un oraș ca să vezi prognoza", "Alege un oraș", "Ștergi %s?", "Șterge",
             "Notificare", "Notificare la %s", "Notificare dezactivată", "Permite notificările",
-            "Niciun loc selectat", "Schimbă ora", "Schimbări bruște în timpul zilei: %s", "Încearcă acum",
-            "Dezactivează tot", "Alege locurile", "Permite activitatea în fundal", "Notificări pentru", "Gata",
+            "Niciun loc selectat", "Schimbă ora", "Schimbări bruște în timpul zilei", "Încearcă acum",
+            "Alege locurile", "Permite activitatea în fundal", "Notificări pentru", "Gata",
             "Deschide aplicația ca să îți găsesc locația", "Alege-le din meniul de notificări",
             "Nu am putut verifica prognoza pentru toate locurile", "%s: schimbare de vreme", "Limbă",
             "Temă", "Cer", "Apus", "Natură", "Miezul nopții",
@@ -111,7 +113,10 @@ final class Text {
             "Senin", "Parțial noros", "Noros", "Ceață", "Burniță", "Ploaie",
             "Ploaie puternică", "Ploaie înghețată", "Ninsoare", "Ninsoare puternică", "Furtună", "Furtună cu grindină",
             "Viscol", "Umbrela nu ajută, îmbracă-te gros",
-            "UmmBrella %s este disponibilă", "Descarcă noua versiune, apoi deschide fișierul ca s-o instalezi.", "Descarcă", "Mai târziu"
+            "UmmBrella %s este disponibilă", "Descarcă noua versiune, apoi deschide fișierul ca s-o instalezi.", "Descarcă", "Mai târziu",
+            "O dată pe zi, doar când s-ar putea să ai nevoie de umbrelă", "Când verific prognoza pentru ziua respectivă",
+            "Te anunț dacă prognoza se schimbă în ploaie, până la 21:00", "Fiecare loc are notificarea lui",
+            "Trimite imediat notificarea de azi", "Ca telefonul să nu întârzie sau să blocheze notificările"
         },
         { // zh
             "要", "可能", "不用", "带上雨伞", "会下雪，带上雨伞",
@@ -126,8 +131,8 @@ final class Text {
             "正在搜索：%s", "未找到", "找不到这个城市",
             "选择城市以查看天气预报", "选择城市", "删除 %s？", "删除",
             "通知", "%s 通知", "通知已关闭", "允许通知",
-            "未选择地点", "更改时间", "白天天气突变提醒：%s", "立即试用",
-            "全部关闭", "选择地点", "允许后台运行", "接收以下地点的通知", "完成",
+            "未选择地点", "更改时间", "白天天气突变提醒", "立即试用",
+            "选择地点", "允许后台运行", "接收以下地点的通知", "完成",
             "打开应用以确定你的位置", "请在通知菜单中选择",
             "未能查看所有地点的天气预报", "%s：天气有变", "语言",
             "主题", "天空", "日落", "自然", "午夜",
@@ -135,7 +140,10 @@ final class Text {
             "晴", "多云", "阴", "雾", "毛毛雨", "雨",
             "大雨", "冻雨", "雪", "大雪", "雷暴", "雷暴伴冰雹",
             "暴风雪", "雨伞没用，注意保暖",
-            "UmmBrella %s 已发布", "下载新版本，然后打开文件进行安装。", "下载", "稍后"
+            "UmmBrella %s 已发布", "下载新版本，然后打开文件进行安装。", "下载", "稍后",
+            "每天一次，仅在可能需要雨伞时通知", "查看当天天气预报的时间",
+            "如果预报转为有雨，会提醒你，直到 21:00", "每个地点单独通知",
+            "立即发送今天的通知", "避免手机延迟或拦截通知"
         },
         { // zh-TW
             "要", "也許", "不用", "帶把傘", "會下雪，帶把傘",
@@ -150,8 +158,8 @@ final class Text {
             "正在搜尋：%s", "找不到", "找不到這個城市",
             "選擇城市以查看天氣預報", "選擇城市", "要移除 %s 嗎？", "移除",
             "通知", "%s 通知", "通知已關閉", "允許通知",
-            "未選擇地點", "變更時間", "白天天氣突變提醒：%s", "立即試用",
-            "全部關閉", "選擇地點", "允許在背景執行", "接收以下地點的通知", "完成",
+            "未選擇地點", "變更時間", "白天天氣突變提醒", "立即試用",
+            "選擇地點", "允許在背景執行", "接收以下地點的通知", "完成",
             "開啟應用程式以找到你的位置", "請在通知選單中選擇",
             "無法查看所有地點的天氣預報", "%s：天氣有變", "語言",
             "主題", "天空", "日落", "自然", "午夜",
@@ -159,7 +167,10 @@ final class Text {
             "晴", "多雲", "陰", "霧", "毛毛雨", "雨",
             "大雨", "凍雨", "雪", "大雪", "雷雨", "雷雨夾冰雹",
             "暴風雪", "雨傘沒有用，注意保暖",
-            "UmmBrella %s 已推出", "下載新版本，然後開啟檔案進行安裝。", "下載", "稍後"
+            "UmmBrella %s 已推出", "下載新版本，然後開啟檔案進行安裝。", "下載", "稍後",
+            "每天一次，只在可能需要雨傘時通知", "查看當天天氣預報的時間",
+            "如果預報轉為有雨，會提醒你，直到 21:00", "每個地點分別通知",
+            "立即傳送今天的通知", "避免手機延遲或封鎖通知"
         },
         { // hi
             "हाँ", "शायद", "नहीं", "छाता ले जाएँ", "बर्फ़ गिरेगी, छाता ले जाएँ",
@@ -174,8 +185,8 @@ final class Text {
             "खोज जारी: %s", "नहीं मिला", "यह शहर नहीं मिला",
             "पूर्वानुमान देखने के लिए शहर चुनें", "शहर चुनें", "%s को हटाएँ?", "हटाएँ",
             "सूचना", "सूचना का समय: %s", "सूचना बंद है", "सूचनाओं की अनुमति दें",
-            "कोई स्थान नहीं चुना गया", "समय बदलें", "दिन में अचानक बदलाव: %s", "अभी आज़माएँ",
-            "सब बंद करें", "स्थान चुनें", "बैकग्राउंड में चलने की अनुमति दें", "इन स्थानों की सूचना", "हो गया",
+            "कोई स्थान नहीं चुना गया", "समय बदलें", "दिन में अचानक बदलाव", "अभी आज़माएँ",
+            "स्थान चुनें", "बैकग्राउंड में चलने की अनुमति दें", "इन स्थानों की सूचना", "हो गया",
             "स्थान पता करने के लिए ऐप खोलें", "इन्हें सूचना मेनू में चुनें",
             "सभी स्थानों का पूर्वानुमान नहीं देखा जा सका", "%s: मौसम में बदलाव", "भाषा",
             "थीम", "आसमान", "सूर्यास्त", "प्रकृति", "आधी रात",
@@ -183,7 +194,10 @@ final class Text {
             "साफ़ आसमान", "आंशिक बादल", "बादल", "कोहरा", "बूंदाबांदी", "बारिश",
             "तेज़ बारिश", "जमने वाली बारिश", "बर्फ़बारी", "भारी बर्फ़बारी", "गरज के साथ तूफ़ान", "ओलों के साथ तूफ़ान",
             "बर्फ़ीला तूफ़ान", "छाता काम नहीं आएगा, गर्म कपड़े पहनें",
-            "UmmBrella %s उपलब्ध है", "नया संस्करण डाउनलोड करें, फिर इंस्टॉल करने के लिए फ़ाइल खोलें।", "डाउनलोड करें", "बाद में"
+            "UmmBrella %s उपलब्ध है", "नया संस्करण डाउनलोड करें, फिर इंस्टॉल करने के लिए फ़ाइल खोलें।", "डाउनलोड करें", "बाद में",
+            "दिन में एक बार, सिर्फ़ जब छाते की ज़रूरत पड़ सकती है", "उस दिन का पूर्वानुमान देखने का समय",
+            "पूर्वानुमान बारिश में बदले तो 21:00 बजे तक बताता है", "हर स्थान की अलग सूचना",
+            "आज की सूचना तुरंत भेजता है", "ताकि फ़ोन सूचनाओं में देरी न करे या उन्हें न रोके"
         },
         { // es
             "SÍ", "QUIZÁS", "NO", "Lleva paraguas", "Va a nevar, lleva paraguas",
@@ -198,8 +212,8 @@ final class Text {
             "Buscando: %s", "No aparece", "No encuentro esa ciudad",
             "Elige una ciudad para ver el pronóstico", "Elige una ciudad", "¿Quitar %s?", "Quitar",
             "Notificación", "Notificación a las %s", "Notificación desactivada", "Permitir notificaciones",
-            "Ningún lugar elegido", "Cambiar la hora", "Cambios bruscos durante el día: %s", "Probar ahora",
-            "Desactivar todo", "Elegir lugares", "Permitir actividad en segundo plano", "Notificaciones para", "Listo",
+            "Ningún lugar elegido", "Cambiar la hora", "Cambios bruscos durante el día", "Probar ahora",
+            "Elegir lugares", "Permitir actividad en segundo plano", "Notificaciones para", "Listo",
             "Abre la aplicación para encontrar tu ubicación", "Elígelos en el menú de notificaciones",
             "No pude consultar el pronóstico de todos los lugares", "%s: cambio de tiempo", "Idioma",
             "Tema", "Cielo", "Atardecer", "Naturaleza", "Medianoche",
@@ -207,7 +221,10 @@ final class Text {
             "Despejado", "Parcialmente nublado", "Nublado", "Niebla", "Llovizna", "Lluvia",
             "Lluvia fuerte", "Lluvia helada", "Nieve", "Nevada fuerte", "Tormenta", "Tormenta con granizo",
             "Ventisca", "El paraguas no servirá, abrígate bien",
-            "UmmBrella %s ya está disponible", "Descarga la nueva versión y abre el archivo para instalarla.", "Descargar", "Más tarde"
+            "UmmBrella %s ya está disponible", "Descarga la nueva versión y abre el archivo para instalarla.", "Descargar", "Más tarde",
+            "Una vez al día, solo si puedes necesitar paraguas", "Cuándo consulto el pronóstico del día",
+            "Te aviso si el pronóstico cambia a lluvia, hasta las 21:00", "Cada lugar tiene su propia notificación",
+            "Envía ahora mismo la notificación de hoy", "Para que el teléfono no retrase ni bloquee las notificaciones"
         },
         { // ar
             "نعم", "ربما", "لا", "خذ مظلة", "ستتساقط الثلوج، خذ مظلة",
@@ -222,8 +239,8 @@ final class Text {
             "جارٍ البحث: %s", "غير موجود", "لا أستطيع العثور على هذه المدينة",
             "اختر مدينة لعرض التوقعات", "اختر مدينة", "إزالة %s؟", "إزالة",
             "الإشعار", "إشعار الساعة %s", "الإشعار متوقف", "السماح بالإشعارات",
-            "لم يتم اختيار أي مكان", "تغيير الوقت", "التغيرات المفاجئة خلال اليوم: %s", "جرّب الآن",
-            "إيقاف الكل", "اختيار الأماكن", "السماح بالعمل في الخلفية", "إشعارات لـ", "تم",
+            "لم يتم اختيار أي مكان", "تغيير الوقت", "التغيرات المفاجئة خلال اليوم", "جرّب الآن",
+            "اختيار الأماكن", "السماح بالعمل في الخلفية", "إشعارات لـ", "تم",
             "افتح التطبيق لتحديد موقعك", "اخترها من قائمة الإشعارات",
             "تعذر التحقق من التوقعات لجميع الأماكن", "%s: تغير في الطقس", "اللغة",
             "المظهر", "السماء", "الغروب", "الطبيعة", "منتصف الليل",
@@ -231,7 +248,10 @@ final class Text {
             "صحو", "غائم جزئيًا", "غائم", "ضباب", "رذاذ", "مطر",
             "مطر غزير", "مطر متجمد", "ثلج", "ثلج كثيف", "عاصفة رعدية", "عاصفة رعدية مع برد",
             "عاصفة ثلجية", "المظلة لن تفيد، ارتدِ ملابس دافئة",
-            "يتوفر UmmBrella %s", "نزّل الإصدار الجديد، ثم افتح الملف لتثبيته.", "تنزيل", "لاحقًا"
+            "يتوفر UmmBrella %s", "نزّل الإصدار الجديد، ثم افتح الملف لتثبيته.", "تنزيل", "لاحقًا",
+            "مرة واحدة يوميًا، فقط عندما قد تحتاج إلى مظلة", "وقت التحقق من توقعات اليوم",
+            "أنبهك إذا تغيرت التوقعات إلى مطر، حتى الساعة 21:00", "لكل مكان إشعار خاص به",
+            "يرسل إشعار اليوم فورًا", "حتى لا يؤخر الهاتف الإشعارات أو يحظرها"
         },
         { // fr
             "OUI", "PEUT-ÊTRE", "NON", "Prends un parapluie", "Il va neiger, prends un parapluie",
@@ -246,8 +266,8 @@ final class Text {
             "Recherche : %s", "Introuvable", "Je ne trouve pas cette ville",
             "Choisis une ville pour voir les prévisions", "Choisis une ville", "Supprimer %s ?", "Supprimer",
             "Notification", "Notification à %s", "Notification désactivée", "Autoriser les notifications",
-            "Aucun lieu choisi", "Changer l'heure", "Changements soudains en journée : %s", "Essayer maintenant",
-            "Tout désactiver", "Choisir les lieux", "Autoriser l'activité en arrière-plan", "Notifications pour", "Terminé",
+            "Aucun lieu choisi", "Changer l'heure", "Changements soudains en journée", "Essayer maintenant",
+            "Choisir les lieux", "Autoriser l'activité en arrière-plan", "Notifications pour", "Terminé",
             "Ouvre l'application pour trouver ta position", "Choisis-les dans le menu des notifications",
             "Je n'ai pas pu vérifier les prévisions de tous les lieux", "%s : changement de temps", "Langue",
             "Thème", "Ciel", "Coucher de soleil", "Nature", "Minuit",
@@ -255,7 +275,10 @@ final class Text {
             "Dégagé", "Partiellement nuageux", "Nuageux", "Brouillard", "Bruine", "Pluie",
             "Forte pluie", "Pluie verglaçante", "Neige", "Fortes chutes de neige", "Orage", "Orage avec grêle",
             "Blizzard", "Un parapluie ne servira à rien, couvre-toi bien",
-            "UmmBrella %s est disponible", "Télécharge la nouvelle version, puis ouvre le fichier pour l'installer.", "Télécharger", "Plus tard"
+            "UmmBrella %s est disponible", "Télécharge la nouvelle version, puis ouvre le fichier pour l'installer.", "Télécharger", "Plus tard",
+            "Une fois par jour, seulement si un parapluie peut être utile", "Quand je consulte les prévisions du jour",
+            "Je te préviens si la pluie s'annonce, jusqu'à 21:00", "Chaque lieu a sa propre notification",
+            "Envoie tout de suite la notification du jour", "Pour que le téléphone ne retarde pas et ne bloque pas les notifications"
         },
         { // pt
             "SIM", "TALVEZ", "NÃO", "Leve um guarda-chuva", "Vai nevar, leve um guarda-chuva",
@@ -270,8 +293,8 @@ final class Text {
             "Buscando: %s", "Não achei", "Não encontro essa cidade",
             "Escolha uma cidade para ver a previsão", "Escolha uma cidade", "Remover %s?", "Remover",
             "Notificação", "Notificação às %s", "Notificação desativada", "Permitir notificações",
-            "Nenhum lugar escolhido", "Mudar o horário", "Mudanças bruscas durante o dia: %s", "Testar agora",
-            "Desativar tudo", "Escolher lugares", "Permitir atividade em segundo plano", "Notificações para", "Pronto",
+            "Nenhum lugar escolhido", "Mudar o horário", "Mudanças bruscas durante o dia", "Testar agora",
+            "Escolher lugares", "Permitir atividade em segundo plano", "Notificações para", "Pronto",
             "Abra o aplicativo para encontrar sua localização", "Escolha no menu de notificações",
             "Não consegui consultar a previsão de todos os lugares", "%s: mudança no tempo", "Idioma",
             "Tema", "Céu", "Pôr do sol", "Natureza", "Meia-noite",
@@ -279,7 +302,10 @@ final class Text {
             "Céu limpo", "Parcialmente nublado", "Nublado", "Nevoeiro", "Garoa", "Chuva",
             "Chuva forte", "Chuva congelante", "Neve", "Neve forte", "Trovoada", "Trovoada com granizo",
             "Nevasca", "O guarda-chuva não vai ajudar, agasalhe-se bem",
-            "UmmBrella %s está disponível", "Baixe a nova versão e abra o arquivo para instalar.", "Baixar", "Mais tarde"
+            "UmmBrella %s está disponível", "Baixe a nova versão e abra o arquivo para instalar.", "Baixar", "Mais tarde",
+            "Uma vez por dia, só quando você pode precisar de guarda-chuva", "Quando consulto a previsão do dia",
+            "Aviso se a previsão mudar para chuva, até as 21:00", "Cada lugar tem sua própria notificação",
+            "Envia agora a notificação de hoje", "Para o celular não atrasar nem bloquear as notificações"
         },
         { // ru
             "ДА", "ВОЗМОЖНО", "НЕТ", "Возьми зонт", "Будет снег, возьми зонт",
@@ -294,8 +320,8 @@ final class Text {
             "Ищу: %s", "Не найдено", "Не могу найти этот город",
             "Выбери город, чтобы увидеть прогноз", "Выбери город", "Удалить %s?", "Удалить",
             "Уведомление", "Уведомление в %s", "Уведомление выключено", "Разрешить уведомления",
-            "Места не выбраны", "Изменить время", "Резкие изменения в течение дня: %s", "Проверить сейчас",
-            "Выключить все", "Выбрать места", "Разрешить работу в фоне", "Уведомления для", "Готово",
+            "Места не выбраны", "Изменить время", "Резкие изменения в течение дня", "Проверить сейчас",
+            "Выбрать места", "Разрешить работу в фоне", "Уведомления для", "Готово",
             "Открой приложение, чтобы определить место", "Выбери их в меню уведомлений",
             "Не удалось проверить прогноз для всех мест", "%s: погода меняется", "Язык",
             "Тема", "Небо", "Закат", "Природа", "Полночь",
@@ -303,7 +329,10 @@ final class Text {
             "Ясно", "Переменная облачность", "Облачно", "Туман", "Морось", "Дождь",
             "Сильный дождь", "Ледяной дождь", "Снег", "Сильный снег", "Гроза", "Гроза с градом",
             "Метель", "Зонт не поможет, оденься теплее",
-            "Доступна UmmBrella %s", "Скачай новую версию и открой файл, чтобы установить её.", "Скачать", "Позже"
+            "Доступна UmmBrella %s", "Скачай новую версию и открой файл, чтобы установить её.", "Скачать", "Позже",
+            "Раз в день, только если может понадобиться зонт", "Когда я проверяю прогноз на день",
+            "Сообщу, если прогноз сменится на дождь, до 21:00", "У каждого места своё уведомление",
+            "Сразу отправляет уведомление на сегодня", "Чтобы телефон не задерживал и не блокировал уведомления"
         },
         { // de
             "JA", "VIELLEICHT", "NEIN", "Nimm einen Regenschirm mit", "Es schneit, nimm einen Schirm mit",
@@ -318,8 +347,8 @@ final class Text {
             "Suche: %s", "Nicht gefunden", "Ich finde diese Stadt nicht",
             "Wähle eine Stadt für die Vorhersage", "Stadt wählen", "%s entfernen?", "Entfernen",
             "Benachrichtigung", "Benachrichtigung um %s", "Benachrichtigung aus", "Benachrichtigungen erlauben",
-            "Keine Orte ausgewählt", "Uhrzeit ändern", "Plötzliche Änderungen am Tag: %s", "Jetzt testen",
-            "Alles ausschalten", "Orte auswählen", "Hintergrundaktivität erlauben", "Benachrichtigungen für", "Fertig",
+            "Keine Orte ausgewählt", "Uhrzeit ändern", "Plötzliche Änderungen am Tag", "Jetzt testen",
+            "Orte auswählen", "Hintergrundaktivität erlauben", "Benachrichtigungen für", "Fertig",
             "Öffne die App, damit ich deinen Standort finde", "Wähle sie im Benachrichtigungsmenü",
             "Ich konnte die Vorhersage nicht für alle Orte prüfen", "%s: Wetteränderung", "Sprache",
             "Design", "Himmel", "Sonnenuntergang", "Natur", "Mitternacht",
@@ -327,7 +356,10 @@ final class Text {
             "Klar", "Teilweise bewölkt", "Bewölkt", "Nebel", "Nieselregen", "Regen",
             "Starker Regen", "Gefrierender Regen", "Schnee", "Starker Schneefall", "Gewitter", "Gewitter mit Hagel",
             "Schneesturm", "Ein Schirm hilft nicht, zieh dich warm an",
-            "UmmBrella %s ist verfügbar", "Lade die neue Version herunter und öffne die Datei, um sie zu installieren.", "Herunterladen", "Später"
+            "UmmBrella %s ist verfügbar", "Lade die neue Version herunter und öffne die Datei, um sie zu installieren.", "Herunterladen", "Später",
+            "Einmal am Tag, nur wenn du einen Schirm brauchen könntest", "Wann ich die Vorhersage für den Tag prüfe",
+            "Ich melde mich, wenn die Vorhersage auf Regen wechselt, bis 21:00", "Jeder Ort bekommt eine eigene Benachrichtigung",
+            "Schickt sofort die heutige Benachrichtigung", "Damit das Handy Benachrichtigungen nicht verzögert oder blockiert"
         },
         { // it
             "SÌ", "FORSE", "NO", "Prendi l'ombrello", "Nevicherà, prendi l'ombrello",
@@ -342,8 +374,8 @@ final class Text {
             "Cerco: %s", "Non trovata", "Non trovo questa città",
             "Scegli una città per vedere le previsioni", "Scegli una città", "Rimuovere %s?", "Rimuovi",
             "Notifica", "Notifica alle %s", "Notifica disattivata", "Consenti le notifiche",
-            "Nessun luogo scelto", "Cambia orario", "Cambiamenti improvvisi durante il giorno: %s", "Prova ora",
-            "Disattiva tutto", "Scegli i luoghi", "Consenti l'attività in background", "Notifiche per", "Fatto",
+            "Nessun luogo scelto", "Cambia orario", "Cambiamenti improvvisi durante il giorno", "Prova ora",
+            "Scegli i luoghi", "Consenti l'attività in background", "Notifiche per", "Fatto",
             "Apri l'app per trovare la tua posizione", "Sceglili nel menu delle notifiche",
             "Non sono riuscito a controllare le previsioni per tutti i luoghi", "%s: il tempo cambia", "Lingua",
             "Tema", "Cielo", "Tramonto", "Natura", "Mezzanotte",
@@ -351,7 +383,10 @@ final class Text {
             "Sereno", "Parzialmente nuvoloso", "Nuvoloso", "Nebbia", "Pioviggine", "Pioggia",
             "Pioggia forte", "Pioggia gelata", "Neve", "Neve forte", "Temporale", "Temporale con grandine",
             "Bufera di neve", "L'ombrello non serve, copriti bene",
-            "UmmBrella %s è disponibile", "Scarica la nuova versione, poi apri il file per installarla.", "Scarica", "Più tardi"
+            "UmmBrella %s è disponibile", "Scarica la nuova versione, poi apri il file per installarla.", "Scarica", "Più tardi",
+            "Una volta al giorno, solo se può servirti l'ombrello", "Quando controllo le previsioni del giorno",
+            "Ti avviso se le previsioni cambiano in pioggia, fino alle 21:00", "Ogni luogo ha la sua notifica",
+            "Invia subito la notifica di oggi", "Così il telefono non ritarda né blocca le notifiche"
         },
         { // kk
             "ИӘ", "МҮМКІН", "ЖОҚ", "Қолшатыр ал", "Қар жауады, қолшатыр ал",
@@ -366,8 +401,8 @@ final class Text {
             "Іздеп жатырмын: %s", "Табылмады", "Бұл қаланы таба алмадым",
             "Болжамды көру үшін қала таңда", "Қала таңда", "%s жойылсын ба?", "Жою",
             "Хабарландыру", "Хабарландыру: %s", "Хабарландыру өшірулі", "Хабарландыруларға рұқсат беру",
-            "Орын таңдалмаған", "Уақытты өзгерту", "Күн ішіндегі күрт өзгерістер: %s", "Қазір тексеріп көру",
-            "Барлығын өшіру", "Орындарды таңдау", "Фондық режимде жұмыс істеуге рұқсат беру", "Хабарландыру алатын орындар", "Дайын",
+            "Орын таңдалмаған", "Уақытты өзгерту", "Күн ішіндегі күрт өзгерістер", "Қазір тексеріп көру",
+            "Орындарды таңдау", "Фондық режимде жұмыс істеуге рұқсат беру", "Хабарландыру алатын орындар", "Дайын",
             "Орныңды анықтау үшін қолданбаны аш", "Оларды хабарландыру мәзірінен таңда",
             "Барлық орынның болжамын тексере алмадым", "%s: ауа райы өзгереді", "Тіл",
             "Тақырып", "Аспан", "Күн батуы", "Табиғат", "Түн ортасы",
@@ -375,7 +410,10 @@ final class Text {
             "Ашық", "Ішінара бұлтты", "Бұлтты", "Тұман", "Сіркіреме жаңбыр", "Жаңбыр",
             "Қатты жаңбыр", "Мұздақ жаңбыр", "Қар", "Қалың қар", "Найзағай", "Бұршақты найзағай",
             "Боран", "Қолшатыр көмектеспейді, жылы киін",
-            "UmmBrella %s шықты", "Жаңа нұсқаны жүктеп ал, содан кейін орнату үшін файлды аш.", "Жүктеу", "Кейін"
+            "UmmBrella %s шықты", "Жаңа нұсқаны жүктеп ал, содан кейін орнату үшін файлды аш.", "Жүктеу", "Кейін",
+            "Күніне бір рет, қолшатыр керек болуы мүмкін кезде ғана", "Күннің болжамын тексеретін уақыт",
+            "Болжам жаңбырға өзгерсе, 21:00-ге дейін хабарлаймын", "Әр орынның өз хабарландыруы бар",
+            "Бүгінгі хабарландыруды бірден жібереді", "Телефон хабарландыруларды кешіктірмеуі және бұғаттамауы үшін"
         }
     };
 

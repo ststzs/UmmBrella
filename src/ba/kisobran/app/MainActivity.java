@@ -5,6 +5,7 @@ import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.app.TimePickerDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -12,12 +13,16 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.location.Address;
 import android.location.Geocoder;
 import android.location.Location;
@@ -41,16 +46,18 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
-import android.widget.Toast;
 import android.widget.TimePicker;
 
 import org.json.JSONArray;
@@ -125,10 +132,15 @@ public class MainActivity extends Activity {
         updateBell();
         if (!busy && System.currentTimeMillis() - loadedAt > FRESH_MS) start();
         checkUpdate();
+        if (panelFill != null) panelFill.run();
     }
 
     @Override protected void onDestroy() {
         if (menu != null) menu.dismiss();
+        if (panel != null) {
+            panel.setOnDismissListener(null);
+            panel.dismiss();
+        }
         request++;
         stopLocation();
         ui.removeCallbacksAndMessages(null);
@@ -187,7 +199,7 @@ public class MainActivity extends Activity {
             }
             if (apk == null) return; // release bez APK-a se ne nudi
             final Uri link = Uri.parse(apk);
-            new AlertDialog.Builder(this).setTitle(tr(Text.K.UPDATE, Update.version(tag)))
+            dress(new AlertDialog.Builder(this).setTitle(tr(Text.K.UPDATE, Update.version(tag)))
                     .setMessage(tr(Text.K.UPDATE_HOW))
                     .setPositiveButton(tr(Text.K.DOWNLOAD), new DialogInterface.OnClickListener() {
                         @Override public void onClick(DialogInterface d, int w) {
@@ -203,7 +215,7 @@ public class MainActivity extends Activity {
                         @Override public void onCancel(DialogInterface d) {
                             prefs.edit().putString("updateLater", tag).putLong("updateLaterAt", now).apply();
                         }
-                    }).show();
+                    }).show());
         } catch (Exception ignored) { } // neocekivan odgovor
     }
 
@@ -549,72 +561,237 @@ public class MainActivity extends Activity {
         requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2);
     }
 
-    /** Ikonica nema natpis, pa se novo stanje kratko ispise. */
-    private void sayBell() {
-        Toast.makeText(this, Reminder.label(this), Toast.LENGTH_SHORT).show();
-    }
-
     private void notificationMenu() {
-        if (!Reminder.enabled(this)) {
-            Reminder.set(this, true, Reminder.minutes(this));
-            updateBell();
-            if (Reminder.allowed(this)) {
-                sayBell();
-                return;
-            }
-        }
         if (!Reminder.allowed(this)) {
+            if (!Reminder.enabled(this)) Reminder.set(this, true, Reminder.minutes(this));
             startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
             return;
         }
-        final boolean watching = Reminder.watching(this);
-        final boolean restricted = !getSystemService(PowerManager.class)
-                .isIgnoringBatteryOptimizations(getPackageName());
-        String[] items = {tr(Text.K.CHANGE_TIME), tr(Text.K.SUDDEN, tr(watching ? Text.K.YES : Text.K.NO)),
-                tr(Text.K.TRY_NOW), tr(Text.K.TURN_OFF), tr(Text.K.CHOOSE_PLACES), tr(Text.K.BACKGROUND)};
-        new AlertDialog.Builder(this).setTitle(Reminder.label(this))
-                .setItems(restricted ? items : Arrays.copyOf(items, 5), new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int w) {
-                        if (w == 0) pickTime();
-                        else if (w == 1) {
-                            Reminder.setWatching(MainActivity.this, !watching);
-                            notificationMenu();
-                        } else if (w == 2) Reminder.test(MainActivity.this);
-                        else if (w == 3) {
-                            Reminder.set(MainActivity.this, false, Reminder.minutes(MainActivity.this));
-                            updateBell();
-                            sayBell();
-                        } else if (w == 4) choosePlaces();
-                        else allowBackground();
+        final LinearLayout body = openPanel(R.drawable.ic_bell, Text.K.NOTIFICATION, true, null);
+        panelStatus.setVisibility(View.VISIBLE);
+        panelFill = new Runnable() {
+            @Override public void run() { fillNotifications(body); }
+        };
+        panelFill.run();
+        updateBell();
+    }
+
+    private void fillNotifications(LinearLayout body) {
+        body.removeAllViews();
+        final List<View> rest = new ArrayList<>(); // nema smisla dok su obavjestenja iskljucena
+        toggle(body, R.drawable.ic_bell, tr(Text.K.NOTIFICATION), tr(Text.K.NOTIFY_INFO), Reminder.enabled(this),
+                new Toggled() {
+                    @Override public void set(boolean on) {
+                        Reminder.set(MainActivity.this, on, Reminder.minutes(MainActivity.this));
+                        updateBell();
+                        for (View v : rest) usable(v, on);
                     }
-                }).show();
+                });
+        int m = Reminder.minutes(this);
+        rest.add(choice(body, R.drawable.ic_clock, Text.K.CHANGE_TIME, Text.K.TIME_INFO,
+                String.format(Locale.ROOT, "%02d:%02d", m / 60, m % 60), new View.OnClickListener() {
+                    @Override public void onClick(View v) { pickTime(); }
+                }));
+        rest.add(toggle(body, R.drawable.ic_bolt, tr(Text.K.SUDDEN), tr(Text.K.SUDDEN_INFO), Reminder.watching(this),
+                new Toggled() {
+                    @Override public void set(boolean on) { Reminder.setWatching(MainActivity.this, on); }
+                }));
+        int chosen = Reminder.here(this) ? 1 : 0;
+        for (int i = 0; i < places.length(); i++) if (places.optJSONObject(i).optBoolean("notify", true)) chosen++;
+        rest.add(choice(body, R.drawable.ic_place, Text.K.CHOOSE_PLACES, Text.K.PLACES_INFO,
+                chosen + "/" + (places.length() + 1), new View.OnClickListener() {
+                    @Override public void onClick(View v) { choosePlaces(); }
+                }));
+        rest.add(choice(body, R.drawable.ic_send, Text.K.TRY_NOW, Text.K.TRY_INFO, "", new View.OnClickListener() {
+            @Override public void onClick(View v) { Reminder.test(MainActivity.this); }
+        }));
+        if (!getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())) {
+            rest.add(choice(body, R.drawable.ic_battery, Text.K.BACKGROUND, Text.K.BACKGROUND_INFO, "",
+                    new View.OnClickListener() {
+                        @Override public void onClick(View v) { allowBackground(); }
+                    }));
+        }
+        for (View v : rest) usable(v, Reminder.enabled(this));
     }
 
     private void choosePlaces() {
-        String[] names = new String[places.length() + 1];
-        boolean[] on = new boolean[names.length];
-        names[0] = tr(Text.K.MY_LOCATION);
-        on[0] = Reminder.here(this);
-        for (int i = 1; i < names.length; i++) {
-            names[i] = places.optJSONObject(i - 1).optString("name");
-            on[i] = places.optJSONObject(i - 1).optBoolean("notify", true);
-        }
-        new AlertDialog.Builder(this).setTitle(tr(Text.K.NOTIFY_FOR))
-                .setMultiChoiceItems(names, on, new DialogInterface.OnMultiChoiceClickListener() {
-                    @Override public void onClick(DialogInterface d, int w, boolean checked) {
-                        if (w == 0) {
-                            prefs.edit().putBoolean("notifyHere", checked).apply();
-                        } else {
-                            try {
-                                places.optJSONObject(w - 1).put("notify", checked);
-                            } catch (JSONException ignored) { }
-                            savePlaces();
+        LinearLayout body = openPanel(R.drawable.ic_place, Text.K.NOTIFY_FOR, true, new Runnable() {
+            @Override public void run() { notificationMenu(); }
+        });
+        for (int i = -1; i < places.length(); i++) {
+            final int index = i;
+            boolean on = i < 0 ? Reminder.here(this) : places.optJSONObject(i).optBoolean("notify", true);
+            Loaded l = known(i);
+            toggle(body, l == null ? R.drawable.ic_place : icon(l.forecast), placeName(i),
+                    i < 0 && !placeName(i).equals(tr(Text.K.MY_LOCATION)) ? tr(Text.K.MY_LOCATION) : "", on, new Toggled() {
+                        @Override public void set(boolean checked) {
+                            if (index < 0) {
+                                prefs.edit().putBoolean("notifyHere", checked).apply();
+                            } else {
+                                try {
+                                    places.optJSONObject(index).put("notify", checked);
+                                } catch (JSONException ignored) { }
+                                savePlaces();
+                            }
+                            updateBell();
                         }
-                        updateBell();
-                    }
-                })
-                .setPositiveButton(tr(Text.K.DONE), null).show();
+                    });
+        }
+    }
+
+    // ---- Prozori u bojama teme ----
+
+    private Dialog panel;
+    private TextView panelStatus;
+    /** Ponovo ispuni otvoreni prozor, npr. poslije promjene vremena ili povratka iz postavki. */
+    private Runnable panelFill;
+
+    private interface Toggled { void set(boolean on); }
+
+    /** Boje trenutnog ekrana, malo tamnije, da se tekst dobro cita. */
+    private GradientDrawable card() {
+        GradientDrawable g = gradient(theme, shownMood);
+        int[] c = Palette.COLORS[theme][shownMood];
+        ArgbEvaluator mix = new ArgbEvaluator();
+        g.setColors(new int[]{(Integer) mix.evaluate(0.3f, c[0], Color.BLACK), (Integer) mix.evaluate(0.3f, c[1], Color.BLACK)});
+        g.setCornerRadius(dp(24));
+        g.setStroke(dp(1), 0x40FFFFFF);
+        return g;
+    }
+
+    private void dress(Dialog d) {
+        d.getWindow().setBackgroundDrawable(new InsetDrawable(card(), dp(16)));
+        if (!(d instanceof AlertDialog)) return;
+        for (int which : new int[]{DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE}) {
+            Button b = ((AlertDialog) d).getButton(which);
+            if (b != null) b.setTextColor(Color.WHITE);
+        }
+    }
+
+    /** Vraca prazan spisak u koji se dodaju redovi. */
+    private LinearLayout openPanel(int image, Text.K name, boolean done, final Runnable closed) {
+        if (panel != null) panel.dismiss();
+        final Dialog d = new Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout all = new LinearLayout(this);
+        all.setOrientation(LinearLayout.VERTICAL);
+        all.setPadding(dp(14), dp(18), dp(14), dp(14));
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(8), 0, dp(8), dp(14));
+        ImageView v = new ImageView(this);
+        v.setImageResource(image);
+        head.addView(v, new LinearLayout.LayoutParams(dp(28), dp(28)));
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.leftMargin = lp.rightMargin = dp(14);
+        head.addView(words, lp);
+        TextView t = text(words, 22, true, 0);
+        t.setText(tr(name));
+        t.setGravity(edge());
+        panelStatus = text(words, 14, false, 2);
+        panelStatus.setTextColor(SOFT);
+        panelStatus.setGravity(edge());
+        panelStatus.setVisibility(View.GONE);
+        all.addView(head);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        ScrollView s = new ScrollView(this);
+        s.setVerticalScrollBarEnabled(false);
+        s.addView(body);
+        all.addView(s, new LinearLayout.LayoutParams(-1, -2, 1)); // skrati se ako nema mjesta
+        if (done) {
+            TextView b = text(all, 16, true, 6);
+            b.setText(tr(Text.K.DONE));
+            b.setMinHeight(dp(48));
+            b.setBackground(touch(0x33FFFFFF, 24));
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { d.dismiss(); }
+            });
+        }
+        d.setContentView(all);
+        d.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override public void onDismiss(DialogInterface i) {
+                if (panel == d) {
+                    panel = null;
+                    panelFill = null;
+                    panelStatus = null;
+                }
+                if (closed != null) closed.run();
+            }
+        });
+        panel = d;
+        panelFill = null;
+        d.show();
+        dress(d);
+        d.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels, dp(460)), -2);
+        return body;
+    }
+
+    private static final int SOFT = 0xFFE2E8F0;
+
+    private RippleDrawable touch(int color, int radius) {
+        return new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), rounded(color, radius), rounded(Color.WHITE, radius));
+    }
+
+    /** Red u prozoru: ikonica, naziv i kratak opis. */
+    private LinearLayout panelRow(LinearLayout body, int image, String name, String info) {
+        boolean weather = isWeather(image);
+        LinearLayout row = row(body, image, weather ? 36 : 22, name, info, false);
+        if (!weather) row.getChildAt(0).setBackground(rounded(0x26FFFFFF, 20));
+        row.setMinimumHeight(dp(64));
+        row.setBackground(touch(0x1FFFFFFF, 18));
+        ((LinearLayout.LayoutParams) row.getLayoutParams()).bottomMargin = dp(8);
+        return row;
+    }
+
+    private static boolean isWeather(int image) {
+        for (int[] style : WEATHER) for (int i : style) if (i == image) return true;
+        for (int[] style : ICONS) for (int i : style) if (i == image) return true;
+        return false;
+    }
+
+    private View choice(LinearLayout body, int image, Text.K name, Text.K info, String value, View.OnClickListener click) {
+        LinearLayout row = panelRow(body, image, tr(name), tr(info));
+        if (!value.isEmpty()) {
+            TextView t = new TextView(this);
+            t.setText(value);
+            t.setTextSize(16);
+            t.setTextColor(Color.WHITE);
+            t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setPadding(dp(12), dp(6), dp(12), dp(6));
+            t.setBackground(rounded(0x33FFFFFF, 14));
+            row.addView(t);
+        }
+        row.setOnClickListener(click);
+        return row;
+    }
+
+    private View toggle(LinearLayout body, int image, String name, String info, boolean on, final Toggled change) {
+        LinearLayout row = panelRow(body, image, name, info);
+        final Switch s = new Switch(this);
+        int[][] states = {{android.R.attr.state_checked}, {}};
+        s.setThumbTintList(new ColorStateList(states, new int[]{Color.WHITE, 0xFFCBD5E1}));
+        s.setTrackTintList(new ColorStateList(states, new int[]{0xFF38BDF8, 0x80FFFFFF}));
+        s.setTrackTintMode(PorterDuff.Mode.SRC_IN);
+        s.setChecked(on);
+        s.setClickable(false); // dodir hvata cijeli red
+        s.setFocusable(false);
+        row.addView(s);
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                s.toggle();
+                change.set(s.isChecked());
+            }
+        });
+        return row;
+    }
+
+    private static void usable(View v, boolean on) {
+        v.setEnabled(on);
+        v.setAlpha(on ? 1 : 0.45f);
     }
 
     private void allowBackground() {
@@ -628,12 +805,15 @@ public class MainActivity extends Activity {
 
     private void pickTime() {
         int m = Reminder.minutes(this);
-        new TimePickerDialog(this, new TimePickerDialog.OnTimeSetListener() {
+        TimePickerDialog d = new TimePickerDialog(this, new TimePickerDialog.OnTimeSetListener() {
             @Override public void onTimeSet(TimePicker v, int hour, int minute) {
                 Reminder.set(MainActivity.this, true, hour * 60 + minute);
                 updateBell();
+                if (panelFill != null) panelFill.run();
             }
-        }, m / 60, m % 60, true).show();
+        }, m / 60, m % 60, true);
+        d.show();
+        dress(d);
     }
 
     // ---- Mjesta i tabovi ----
@@ -749,7 +929,7 @@ public class MainActivity extends Activity {
     }
 
     private void askRemove(final int index) {
-        new AlertDialog.Builder(this)
+        dress(new AlertDialog.Builder(this)
                 .setTitle(tr(Text.K.REMOVE_Q, places.optJSONObject(index).optString("name")))
                 .setPositiveButton(tr(Text.K.REMOVE), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
@@ -763,7 +943,7 @@ public class MainActivity extends Activity {
                         }
                     }
                 })
-                .setNegativeButton(tr(Text.K.CANCEL), null).show();
+                .setNegativeButton(tr(Text.K.CANCEL), null).show());
     }
 
     /** Ime izabranog mjesta i tackice za povlacenje; ako je spisak otvoren, osvjezi i njega. */
@@ -812,10 +992,7 @@ public class MainActivity extends Activity {
         fillMenu();
         ScrollView list = new ScrollView(this);
         list.addView(menuRows);
-        GradientDrawable card = gradient(theme, shownMood);
-        card.setCornerRadius(dp(22));
-        card.setStroke(dp(1), 0x40FFFFFF);
-        list.setBackground(card);
+        list.setBackground(card());
         list.setClipToOutline(true);
         int width = Math.min(root.getWidth() - dp(32), dp(420));
         list.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
@@ -844,7 +1021,7 @@ public class MainActivity extends Activity {
             final int index = i;
             Loaded l = known(i);
             Forecast f = l == null ? null : l.forecast;
-            LinearLayout row = menuRow(f == null ? R.drawable.ic_place : icon(f), f == null ? 24 : 40, placeName(i),
+            LinearLayout row = row(menuRows, f == null ? R.drawable.ic_place : icon(f), f == null ? 24 : 40, placeName(i),
                     i < 0 ? (placeName(i).equals(tr(Text.K.MY_LOCATION)) ? "" : tr(Text.K.MY_LOCATION))
                             : f == null ? "" : f.weather(lang), i < 0);
             if (i == selected) row.setBackground(rounded(0x33FFFFFF, 16));
@@ -882,7 +1059,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
         lp.topMargin = lp.bottomMargin = dp(6);
         menuRows.addView(line, lp);
-        menuRow(R.drawable.ic_add, 24, tr(Text.K.ADD_PLACE), "", false)
+        row(menuRows, R.drawable.ic_add, 24, tr(Text.K.ADD_PLACE), "", false)
                 .setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         menu.dismiss();
@@ -891,7 +1068,7 @@ public class MainActivity extends Activity {
                 });
     }
 
-    private LinearLayout menuRow(int image, int size, String name, String under, boolean pin) {
+    private LinearLayout row(LinearLayout list, int image, int size, String name, String under, boolean pin) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(56));
@@ -908,19 +1085,21 @@ public class MainActivity extends Activity {
         row.addView(words, lp);
         TextView t = text(words, 17, true, 0);
         t.setText(name);
-        int edge = right() ? Gravity.RIGHT : Gravity.LEFT; // START bi arapski i latinicu poravnao razlicito
-        t.setGravity(edge);
+        t.setGravity(edge());
         if (!under.isEmpty()) {
             TextView u = text(words, 13, false, 2);
             u.setText(pin ? withIcon(R.drawable.ic_place, under, u) : under);
-            u.setGravity(edge);
+            u.setTextColor(SOFT);
+            u.setGravity(edge());
         }
-        menuRows.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        list.addView(row, new LinearLayout.LayoutParams(-1, -2));
         return row;
     }
 
-    /** Da li telefon slaze ekran zdesna nalijevo. */
-    private boolean right() { return root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL; }
+    /** Ivica od koje pocinje red; START bi arapski i latinicu poravnao razlicito. */
+    private int edge() {
+        return root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? Gravity.RIGHT : Gravity.LEFT;
+    }
 
     private GradientDrawable rounded(int color, int radius) {
         GradientDrawable g = new GradientDrawable();
@@ -936,7 +1115,10 @@ public class MainActivity extends Activity {
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         input.setHint(tr(Text.K.EXAMPLE));
-        new AlertDialog.Builder(this).setTitle(tr(Text.K.ADD_PLACE)).setView(input)
+        FrameLayout field = new FrameLayout(this);
+        field.setPadding(dp(20), dp(8), dp(20), 0);
+        field.addView(input);
+        dress(new AlertDialog.Builder(this).setTitle(tr(Text.K.ADD_PLACE)).setView(field)
                 .setMessage(tr(Text.K.REMOVE_HINT))
                 .setPositiveButton(tr(Text.K.SEARCH), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
@@ -944,7 +1126,7 @@ public class MainActivity extends Activity {
                         if (q.length() > 1) searchCity(q);
                     }
                 })
-                .setNegativeButton(tr(Text.K.CANCEL), null).show();
+                .setNegativeButton(tr(Text.K.CANCEL), null).show());
     }
 
     private void searchCity(final String q) {
@@ -990,7 +1172,7 @@ public class MainActivity extends Activity {
             names[i] = o.optString("name") + (region.isEmpty() ? "" : ", " + region)
                     + (country.isEmpty() ? "" : ", " + country);
         }
-        new AlertDialog.Builder(this).setTitle(tr(Text.K.PICK_CITY))
+        dress(new AlertDialog.Builder(this).setTitle(tr(Text.K.PICK_CITY))
                 .setItems(names, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         JSONObject o = r.optJSONObject(w);
@@ -998,7 +1180,7 @@ public class MainActivity extends Activity {
                     }
                 }).setOnCancelListener(new DialogInterface.OnCancelListener() {
                     @Override public void onCancel(DialogInterface d) { start(); }
-                }).show();
+                }).show());
     }
 
     // ---- Jezik ----
@@ -1006,15 +1188,53 @@ public class MainActivity extends Activity {
     private String tr(Text.K key, Object... args) { return Text.get(lang, key, args); }
 
     private void chooseLanguage() {
-        new AlertDialog.Builder(this).setTitle(tr(Text.K.LANGUAGE)).setIcon(R.drawable.ic_language)
-                .setSingleChoiceItems(Text.choices(), Text.index(lang), new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int w) {
-                        d.dismiss();
-                        if (Text.CODES[w].equals(lang)) return;
-                        prefs.edit().putString("lang", Text.CODES[w]).apply();
-                        recreate();
-                    }
-                }).show();
+        LinearLayout body = openPanel(R.drawable.ic_language, Text.K.LANGUAGE, false, null);
+        View chosen = null;
+        for (int i = 0; i < Text.CODES.length; i++) {
+            final int index = i;
+            boolean on = i == Text.index(lang);
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(dp(52));
+            row.setPadding(dp(14), dp(6), dp(14), dp(6));
+            TextView flag = new TextView(this);
+            flag.setText(Text.flag(i));
+            flag.setTextSize(24);
+            flag.setTextColor(Color.WHITE);
+            row.addView(flag);
+            LinearLayout words = new LinearLayout(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.leftMargin = lp.rightMargin = dp(14);
+            row.addView(words, lp);
+            TextView name = text(words, 17, on, 0);
+            name.setText(Text.NAMES[i]);
+            name.setGravity(edge());
+            if (on) {
+                ImageView check = new ImageView(this);
+                check.setImageResource(R.drawable.ic_check);
+                row.addView(check, new LinearLayout.LayoutParams(dp(24), dp(24)));
+                chosen = row;
+            }
+            row.setSelected(on);
+            row.setBackground(touch(on ? 0x40FFFFFF : 0x14FFFFFF, 16));
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    panel.dismiss();
+                    if (Text.CODES[index].equals(lang)) return;
+                    prefs.edit().putString("lang", Text.CODES[index]).apply();
+                    recreate();
+                }
+            });
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
+            size.bottomMargin = dp(6);
+            body.addView(row, size);
+        }
+        final View show = chosen;
+        body.post(new Runnable() { // izabrani jezik moze biti pri dnu spiska
+            @Override public void run() {
+                ((ScrollView) show.getParent().getParent()).scrollTo(0, Math.max(0, show.getTop() - dp(120)));
+            }
+        });
     }
 
     // ---- Izgled ----
@@ -1120,6 +1340,7 @@ public class MainActivity extends Activity {
         bell.setImageResource(Reminder.active(this) ? R.drawable.ic_bell : R.drawable.ic_bell_off);
         bell.setContentDescription(Reminder.label(this));
         bell.setTooltipText(Reminder.label(this));
+        if (panelStatus != null) panelStatus.setText(Reminder.label(this));
     }
 
     /** Ikonica visine reda ispred teksta. */
@@ -1238,14 +1459,7 @@ public class MainActivity extends Activity {
 
     /** Prozor ostaje otvoren, pa se izbor odmah vidi i iza njega. */
     private void chooseTheme() {
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(dp(16), dp(8), dp(16), dp(4));
-        fillThemes(list);
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(list);
-        new AlertDialog.Builder(this).setTitle(tr(Text.K.THEME)).setIcon(R.drawable.ic_theme)
-                .setView(scroll).setPositiveButton(tr(Text.K.DONE), null).show();
+        fillThemes(openPanel(R.drawable.ic_theme, Text.K.THEME, true, null));
     }
 
     private void fillThemes(final LinearLayout list) {
@@ -1301,6 +1515,7 @@ public class MainActivity extends Activity {
                     prefs.edit().putInt("theme", theme).apply();
                     background.setOrientation(gradient(theme, shownMood).getOrientation());
                     fadeColors();
+                    if (panel != null) dress(panel);
                     fillThemes(list);
                 }
             });
@@ -1313,7 +1528,7 @@ public class MainActivity extends Activity {
     private void heading(LinearLayout list, Text.K key) {
         TextView t = text(list, 14, true, 8);
         t.setText(tr(key));
-        t.setTextColor(0xFFBDBDBD);
+        t.setTextColor(SOFT);
         t.setGravity(Gravity.START);
         t.setPadding(0, 0, 0, dp(6));
     }
