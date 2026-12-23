@@ -6,7 +6,19 @@ import java.util.Locale;
 public final class Forecast {
     public static final int NO = 0, MAYBE = 1, YES = 2;
 
+    /** Vremenske pojave, od najblaze do najopasnije. Imena su ista kao u Text.K. */
+    enum State {
+        CLEAR, PARTLY, CLOUDY, FOG, DRIZZLE, RAIN, SNOW, HEAVY_RAIN, HEAVY_SNOW, FREEZING, THUNDER, HAIL, BLIZZARD;
+
+        Text.K text() { return Text.K.valueOf(name()); }
+    }
+
     public final int answer;
+    /** Najcesca pojava u periodu fromHour-toHour, ili u ostatku dana ako nema padavina. */
+    public final State state;
+    /** Opasnija pojava koja traje krace, npr. grmljavina tokom kisnog dana; null ako je nema. */
+    public final State also;
+    public final int alsoFrom, alsoTo;
     public final int maxProb;
     public final double totalMm;
     /** Sati (0-24) prvog perioda u kojem se ocekuju padavine; -1 ako ga nema. */
@@ -17,10 +29,12 @@ public final class Forecast {
     public String source = "Open-Meteo";
 
     private Forecast(int answer, int maxProb, double totalMm, int fromHour, int toHour,
-                     boolean snow, boolean strongWind, double minTemp, double maxTemp) {
+                     boolean snow, boolean strongWind, double minTemp, double maxTemp,
+                     State state, State also, int alsoFrom, int alsoTo) {
         this.answer = answer; this.maxProb = maxProb; this.totalMm = totalMm;
         this.fromHour = fromHour; this.toHour = toHour; this.snow = snow;
         this.strongWind = strongWind; this.minTemp = minTemp; this.maxTemp = maxTemp;
+        this.state = state; this.also = also; this.alsoFrom = alsoFrom; this.alsoTo = alsoTo;
     }
 
     /**
@@ -44,7 +58,8 @@ public final class Forecast {
             max = Math.max(max, temp[i]);
             if (gust[i] >= 50) wind = true;
             if (level > NO) {
-                if (isSnow(code[i])) snow = true; else rain = true;
+                State s = state(code[i], gust[i], temp[i], true);
+                if (s == State.SNOW || s == State.HEAVY_SNOW || s == State.BLIZZARD) snow = true; else rain = true;
             }
             int end = (int) ((time[i] - dayStart) / 3600);
             if (level > answer) {
@@ -54,7 +69,33 @@ public final class Forecast {
             }
         }
         if (seen == 0) throw new IllegalArgumentException("Nema prognoze za danas");
-        return new Forecast(answer, maxProb, total, from, to, snow && !rain, wind, min, max);
+
+        State[] states = new State[25]; // po satu u kojem pojava zavrsava
+        int[] count = new int[State.values().length];
+        State worst = null;
+        for (int i = 0; i < time.length; i++) {
+            if (time[i] <= now || time[i] > dayEnd || level(prob[i], mm[i], wet[i]) != answer) continue;
+            int end = (int) ((time[i] - dayStart) / 3600);
+            State s = state(code[i], gust[i], temp[i], answer != NO);
+            states[end] = s;
+            if (answer == NO || (end > from && end <= to)) count[s.ordinal()]++;
+            if (worst == null || s.compareTo(worst) > 0) worst = s;
+        }
+        State main = State.CLEAR;
+        for (State s : State.values()) {
+            if (count[s.ordinal()] > 0 && count[s.ordinal()] >= count[main.ordinal()]) main = s;
+        }
+        // Obicna kisa usred rosulje ili oblaci usred vedrog dana nisu vrijedni posebnog reda.
+        boolean notable = worst.compareTo(main) > 0 && (worst == State.FOG || worst.compareTo(State.RAIN) > 0);
+        int alsoFrom = -1, alsoTo = -1;
+        for (int h = 1; notable && h <= 24; h++) {
+            if (states[h] != worst) continue;
+            if (alsoFrom < 0) alsoFrom = h - 1;
+            else if (alsoTo != h - 1) break;
+            alsoTo = h;
+        }
+        return new Forecast(answer, maxProb, total, from, to, snow && !rain, wind, min, max,
+                main, notable ? worst : null, alsoFrom, alsoTo);
     }
 
     /** wet = koliko modela za taj sat predvidja bilo kakve padavine. */
@@ -69,18 +110,56 @@ public final class Forecast {
 
     static boolean isSnow(int c) { return (c >= 71 && c <= 77) || c == 85 || c == 86; }
 
+    /** WMO oznaka vremena u pojavu. Mecavu Open-Meteo ne oznacava, pa je to snijeg uz udare od 56 km/h. */
+    static State state(int c, double gust, double temp, boolean wet) {
+        // Modeli predvidjaju padavine, ali ne kazu koje.
+        if (wet && c < 51) return temp <= 0 ? State.SNOW : State.RAIN;
+        if (isSnow(c)) {
+            if (gust >= 56 && c != 71 && c != 77 && c != 85) return State.BLIZZARD;
+            return c == 75 || c == 86 ? State.HEAVY_SNOW : State.SNOW;
+        }
+        if (c >= 96) return State.HAIL;
+        if (c == 95) return State.THUNDER;
+        if (c == 56 || c == 57 || c == 66 || c == 67) return State.FREEZING;
+        if (c == 65 || c == 82) return State.HEAVY_RAIN;
+        if (c >= 58) return State.RAIN;
+        if (c >= 51) return State.DRIZZLE;
+        if (c >= 45) return State.FOG;
+        return c == 3 ? State.CLOUDY : c == 2 ? State.PARTLY : State.CLEAR;
+    }
+
+    /** Oznaka oko koje se slaze najvise modela; ako je nerijeseno, opasnija. */
+    static int agree(int[] codes, int n) {
+        int best = 0, votes = 0;
+        for (int i = 0; i < n; i++) {
+            State s = state(codes[i], 0, 0, false);
+            int v = 0;
+            for (int j = 0; j < n; j++) if (state(codes[j], 0, 0, false) == s) v++;
+            if (v > votes || (v == votes && s.compareTo(state(best, 0, 0, false)) > 0)) {
+                best = codes[i];
+                votes = v;
+            }
+        }
+        return best;
+    }
+
+    /** U mecavi kisobran ne pomaze, pa se umjesto DA pise sama pojava. */
+    boolean blizzard() { return answer != NO && state == State.BLIZZARD; }
+
     String title(String lang) {
+        if (blizzard()) return Text.get(lang, Text.K.BLIZZARD).toUpperCase(Locale.ROOT);
         return Text.get(lang, answer == YES ? Text.K.YES : answer == MAYBE ? Text.K.MAYBE : Text.K.NO);
     }
 
     String subtitle(String lang) {
+        if (blizzard()) return Text.get(lang, Text.K.NO_USE);
         if (answer == YES) return Text.get(lang, snow ? Text.K.TAKE_SNOW : Text.K.TAKE);
         return Text.get(lang, answer == MAYBE ? Text.K.TAKE_MAYBE : Text.K.NOT_NEEDED);
     }
 
     private String when(String lang) {
-        return Text.get(lang, snow ? Text.K.SNOW : Text.K.RAIN,
-                String.format(Locale.ROOT, "%02d:00–%02d:00", fromHour, toHour));
+        String s = answer == NO ? Text.get(lang, state.text()) : Text.during(lang, state.text(), fromHour, toHour);
+        return also == null ? s : s + "\n" + Text.during(lang, also.text(), alsoFrom, alsoTo);
     }
 
     private String temperature(String lang) {
@@ -90,19 +169,19 @@ public final class Forecast {
 
     /** Kratko, za obavjestenje. */
     String brief(String lang) {
-        return (answer == NO ? "" : when(lang) + " · ") + Text.get(lang, Text.K.CHANCE, maxProb)
+        return when(lang) + (also == null ? " · " : "\n") + Text.get(lang, Text.K.CHANCE, maxProb)
                 + " · " + temperature(lang) + " °C";
     }
 
     String details(String lang) {
         StringBuilder s = new StringBuilder();
-        if (answer != NO) s.append(when(lang)).append('\n');
+        s.append(when(lang)).append('\n');
         s.append(Text.get(lang, Text.K.CHANCE, maxProb)).append('\n');
         if (totalMm >= 0.1) {
             s.append(Text.get(lang, Text.K.AMOUNT, Text.decimal(lang, totalMm))).append('\n');
         }
         s.append(Text.get(lang, Text.K.TEMP, temperature(lang)));
-        if (strongWind && answer != NO) s.append('\n').append(Text.get(lang, Text.K.WIND));
+        if (strongWind && answer != NO && !blizzard()) s.append('\n').append(Text.get(lang, Text.K.WIND));
         return s.toString();
     }
 }

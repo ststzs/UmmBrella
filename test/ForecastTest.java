@@ -29,6 +29,19 @@ public class ForecastTest {
         reset(); w[17] = 1; eq("jedan model vidi kisu", at(15.9).title("sr"), "MOŽDA");
         reset(); w[17] = 2; p[17] = 18; eq("dva modela, 18 %", at(15.9).title("sr"), "DA");
         reset(); p[17] = 18; eq("nijedan model, 18 %", at(15.9).title("sr"), "NE");
+        reset(); eq("vedro", at(8).state + " " + at(8).also, "CLEAR null");
+        reset(); for (int i = 9; i <= 24; i++) c[i] = 3; c[10] = 45; c[11] = 45;
+        eq("oblacno uz maglu", at(8).state + " " + at(8).also + at(8).alsoFrom + "-" + at(8).alsoTo, "CLOUDY FOG9-11");
+        reset(); for (int i = 10; i <= 18; i++) { p[i] = 80; c[i] = 63; } c[15] = 95;
+        eq("grmljavina usred kise", at(8).details("en").split("\nChance")[0], "Rain · 09:00–18:00\nThunderstorm · 14:00–15:00");
+        reset(); p[12] = p[13] = 90; c[12] = c[13] = 75; eq("jak snijeg", at(8).state + " " + at(8).title("en"), "HEAVY_SNOW YES");
+        g[12] = g[13] = 70; eq("mecava", at(8).title("en") + ", " + at(8).subtitle("en") + " " + at(8).answer, "BLIZZARD, An umbrella won't help, dress warmly 2");
+        c[12] = c[13] = 71; eq("slab snijeg uz vjetar", at(8).state, Forecast.State.SNOW);
+        reset(); p[12] = 59; t[12] = -10; eq("padavine na -10", at(8).state + " " + at(8).snow, "SNOW true");
+        eq("glasanje modela", Forecast.agree(new int[]{61, 95, 63}, 3), 61);
+        eq("nerijeseno", Forecast.agree(new int[]{61, 75}, 2), 75);
+        for (int k = 0; k < 100; k++) Forecast.state(k, 0, 0, false).text();
+        for (String l : Text.CODES) { StringBuilder s = new StringBuilder("ok  " + l); for (Forecast.State q : Forecast.State.values()) s.append(" | ").append(Text.get(l, q.text())); System.out.println(s); }
         try { at(60); throw new AssertionError("zastarjelo"); } catch (IllegalArgumentException e) { System.out.println("ok  zastarjeli podaci"); }
     }
 }

@@ -240,7 +240,7 @@ public class Reminder extends BroadcastReceiver {
                     seen(c, t.lat, t.lon, f.answer);
                 }
                 if (f.answer != Forecast.NO || test) {
-                    String icon = f.answer == Forecast.YES ? "☔ " : f.answer == Forecast.MAYBE ? "🌂 " : "😎 ";
+                    String icon = f.blizzard() ? "🌨️ " : f.answer == Forecast.YES ? "☔ " : f.answer == Forecast.MAYBE ? "🌂 " : "😎 ";
                     notify(c, k, icon + label(c, t) + ": " + f.title(lang(c)),
                             f.subtitle(lang(c)) + "\n" + f.brief(lang(c)));
                 }

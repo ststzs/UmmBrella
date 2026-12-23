@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="212" android:viewportHeight="212">
+    <group android:translateX="6" android:translateY="6">
+        <group android:rotation="0" android:pivotX="100" android:pivotY="100">
+            <path android:strokeColor="#F8FAFC" android:strokeWidth="9" android:strokeAlpha="1"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M100,34 V20 M100,100 V160 a14,14 0 0 1 -28,0" />
+            <path android:fillColor="#FFC53D" android:fillAlpha="1"
+                android:pathData="M100,34 C56,34 24,68 22,110 C33,99 48,99 60,110 C71,98 89,98 100,110 C111,98 129,98 140,110 C152,99 167,99 178,110 C176,68 144,34 100,34 Z" />
+            <path android:fillColor="#1F2937" android:fillAlpha="1"
+                android:pathData="M76.5,72 a5.5,5.5 0 1 0 11.0,0 a5.5,5.5 0 1 0 -11.0,0 Z" />
+            <path android:fillColor="#1F2937" android:fillAlpha="1"
+                android:pathData="M112.5,72 a5.5,5.5 0 1 0 11.0,0 a5.5,5.5 0 1 0 -11.0,0 Z" />
+            <path android:strokeColor="#1F2937" android:strokeWidth="5" android:strokeAlpha="1"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M91,82 Q100,92 109,82" />
+            <path android:fillColor="#FF7A7A" android:fillAlpha="0.65"
+                android:pathData="M61,82 a7,4.5 0 1 0 14,0 a7,4.5 0 1 0 -14,0 Z" />
+            <path android:fillColor="#FF7A7A" android:fillAlpha="0.65"
+                android:pathData="M125,82 a7,4.5 0 1 0 14,0 a7,4.5 0 1 0 -14,0 Z" />
+            <path android:strokeColor="#E0F2FE" android:strokeWidth="6" android:strokeAlpha="1"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M33,22 V50 M20.9,29.0 L45.1,43.0 M20.9,43.0 L45.1,29.0 M167,22 V50 M154.9,29.0 L179.1,43.0 M154.9,43.0 L179.1,29.0 M13,65 V83 M5.2,69.5 L20.8,78.5 M5.2,78.5 L20.8,69.5 M187,65 V83 M179.2,69.5 L194.8,78.5 M179.2,78.5 L194.8,69.5" />
+        </group>
+    </group>
+</vector>

@@ -284,8 +284,9 @@ public class MainActivity extends Activity {
         Forecast f = l.forecast;
         loadedAt = l.at;
         Reminder.seen(this, l.lat, l.lon, f.answer);
-        show(f.answer, ICONS[icons][f.answer], f.title(lang), f.subtitle(lang), f.details(lang),
+        show(f.answer, icon(f), f.title(lang), f.subtitle(lang), f.details(lang),
                 l.where.isEmpty() ? tr(Text.K.YOUR_LOCATION) : l.where);
+        if (f.blizzard()) title.setTextSize(36); // duza rijec od DA i NE
         source.setText(tr(Text.K.SOURCE, f.source));
     }
 
@@ -352,6 +353,8 @@ public class MainActivity extends Activity {
         int[] prob = new int[n], code = new int[n], wet = new int[n], models = new int[n];
         double[] mm = new double[n], temp = new double[n], gust = new double[n];
         boolean[] hasTemp = new boolean[n], bestWet = new boolean[n];
+        int[][] codes = new int[n][6];
+        int[] votes = new int[n];
         StringBuilder used = new StringBuilder();
         String[] labels = {"", "", "ICON", "ECMWF", "GFS", "Météo-France"};
         String[] names = {"", "_best_match", "_icon_seamless", "_ecmwf_ifs025",
@@ -377,7 +380,9 @@ public class MainActivity extends Activity {
                     // best_match je kopija nekog od modela, pa se ne broji dvaput.
                     if (!m.equals("_best_match")) wet[i]++;
                     else bestWet[i] = true;
-                    if (k > code[i]) code[i] = k;
+                    if (k >= 51) codes[i][votes[i]++] = k;
+                } else if (q < 2) {
+                    code[i] = k; // vedro, oblacno ili magla, po osnovnoj prognozi
                 }
                 if (p != null) prob[i] = Math.max(prob[i], p.optInt(i, 0));
                 if (g != null) gust[i] = Math.max(gust[i], g.optDouble(i, 0));
@@ -394,6 +399,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < n; i++) {
             if (models[i] == 0 || !hasTemp[i]) continue;
             if (bestWet[i] && wet[i] == 0) wet[i] = 1;
+            if (votes[i] > 0) code[i] = Forecast.agree(codes[i], votes[i]);
             time[kept] = time[i]; prob[kept] = prob[i]; code[kept] = code[i]; wet[kept] = wet[i];
             mm[kept] = mm[i] / models[i]; temp[kept] = temp[i]; gust[kept] = gust[i];
             kept++;
@@ -769,7 +775,7 @@ public class MainActivity extends Activity {
         });
         bell = button(box, "", 12);
         bell.setTextSize(15);
-        bell.getLayoutParams().width = dp(260);
+        bell.setMinWidth(dp(260));
         bell.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { notificationMenu(); }
         });
@@ -870,7 +876,11 @@ public class MainActivity extends Activity {
         bg.setColor(0x26FFFFFF);
         bg.setCornerRadius(dp(26));
         b.setBackground(bg);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(220), dp(52));
+        // Dugme raste sa tekstom, jer su neki prevodi i slova na telefonu veci.
+        b.setMinWidth(dp(220));
+        b.setMinHeight(dp(52));
+        b.setPadding(dp(22), dp(10), dp(22), dp(10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.topMargin = dp(top);
         box.addView(b, lp);
         return b;
@@ -881,6 +891,26 @@ public class MainActivity extends Activity {
             {R.drawable.ic_char_no, R.drawable.ic_char_maybe, R.drawable.ic_char_yes},
             {R.drawable.ic_flat_no, R.drawable.ic_flat_maybe, R.drawable.ic_flat_yes},
             {R.drawable.ic_line_no, R.drawable.ic_line_maybe, R.drawable.ic_line_yes}};
+    /** Oblacno, snijeg, grmljavina i mecava, u istim stilovima. */
+    private static final int[][] WEATHER = {
+            {R.drawable.ic_char_cloud, R.drawable.ic_char_snow, R.drawable.ic_char_thunder, R.drawable.ic_char_blizzard},
+            {R.drawable.ic_flat_cloud, R.drawable.ic_flat_snow, R.drawable.ic_flat_thunder, R.drawable.ic_flat_blizzard},
+            {R.drawable.ic_line_cloud, R.drawable.ic_line_snow, R.drawable.ic_line_thunder, R.drawable.ic_line_blizzard}};
+
+    private int icon(Forecast f) {
+        int[] w = WEATHER[icons];
+        switch (f.state) {
+            case CLOUDY: case FOG: return w[0];
+            case BLIZZARD: return w[3];
+            default: break;
+        }
+        if (f.answer == Forecast.YES) {
+            if (f.state == Forecast.State.SNOW || f.state == Forecast.State.HEAVY_SNOW) return w[1];
+            if (f.state == Forecast.State.THUNDER || f.state == Forecast.State.HAIL) return w[2];
+        }
+        return ICONS[icons][f.answer];
+    }
+
     private static final Text.K[] ICON_NAMES = {Text.K.CHARACTERS, Text.K.FLAT, Text.K.LINES};
 
     private int theme, icons, shownMood = CALM;
@@ -1059,6 +1089,7 @@ public class MainActivity extends Activity {
         fadeTo(mood);
         source.setText("");
         icon.setImageResource(i);
+        title.setTextSize(64);
         title.setText(t);
         subtitle.setText(s);
         details.setText(d);

@@ -6,7 +6,7 @@ import java.util.Locale;
 final class Text {
     enum K {
         YES, MAYBE, NO, TAKE, TAKE_SNOW, TAKE_MAYBE, NOT_NEEDED,
-        RAIN, SNOW, CHANCE, AMOUNT, TEMP, RANGE, WIND,
+        CHANCE, AMOUNT, TEMP, RANGE, WIND,
         CHECKING, WHERE, NO_LOCATION, UNKNOWN, NO_INTERNET, SERVICE_DOWN, SOURCE,
         YOUR_LOCATION, MY_LOCATION, REFRESH,
         ADD_PLACE, EXAMPLE, REMOVE_HINT, SEARCH, CANCEL, SEARCHING, NOT_FOUND, NOT_FOUND_LONG,
@@ -15,7 +15,9 @@ final class Text {
         TURN_OFF, CHOOSE_PLACES, BACKGROUND, NOTIFY_FOR, DONE,
         OPEN_APP, CHOOSE_IN_MENU, FAILED, WEATHER_CHANGED, LANGUAGE,
         THEME, SKY, SUNSET, NATURE, MIDNIGHT,
-        ICONS, COLORS, CHARACTERS, FLAT, LINES
+        ICONS, COLORS, CHARACTERS, FLAT, LINES,
+        CLEAR, PARTLY, CLOUDY, FOG, DRIZZLE, RAIN, HEAVY_RAIN, FREEZING, SNOW, HEAVY_SNOW,
+        THUNDER, HAIL, BLIZZARD, NO_USE
     }
 
     static final String DEFAULT = "en";
@@ -41,7 +43,7 @@ final class Text {
         { // en
             "YES", "MAYBE", "NO", "Take an umbrella", "It will snow, take an umbrella",
             "Take one just in case", "You don't need an umbrella today",
-            "Rain around %s", "Snow around %s", "Chance of precipitation: %d%%", "Amount: %s mm",
+            "Chance of precipitation: %d%%", "Amount: %s mm",
             "Temperature: %s °C", "%d to %d", "Strong wind, a raincoat is better",
             "Checking the forecast", "Where are you?", "I can't find your location. Add a city with + above",
             "I don't know", "Check your internet and try again",
@@ -56,12 +58,15 @@ final class Text {
             "Open the app so I can find your location", "Choose them in the notification menu",
             "I couldn't check the forecast for all places", "%s: weather change", "Language",
             "Theme", "Sky", "Sunset", "Nature", "Midnight",
-            "Icons", "Colors", "Characters", "Colorful", "Lines"
+            "Icons", "Colors", "Characters", "Colorful", "Lines",
+            "Clear", "Partly cloudy", "Cloudy", "Fog", "Drizzle", "Rain",
+            "Heavy rain", "Freezing rain", "Snow", "Heavy snow", "Thunderstorm", "Thunderstorm with hail",
+            "Blizzard", "An umbrella won't help, dress warmly"
         },
         { // sr
             "DA", "MOŽDA", "NE", "Ponesi kišobran", "Pada snijeg, ponesi kišobran",
             "Ponesi ga za svaki slučaj", "Danas ti ne treba kišobran",
-            "Kiša oko %s", "Snijeg oko %s", "Vjerovatnoća padavina: %d %%", "Količina: %s mm",
+            "Vjerovatnoća padavina: %d %%", "Količina: %s mm",
             "Temperatura: %s °C", "%d do %d", "Jak vjetar, bolja je kabanica",
             "Provjeravam prognozu", "Gdje si?", "Ne mogu da nađem lokaciju. Dodaj grad na + gore",
             "Ne znam", "Provjeri internet pa pokušaj ponovo",
@@ -76,12 +81,15 @@ final class Text {
             "Otvori aplikaciju da odredim mjesto", "Izaberi ih u meniju za obavještenja",
             "Nisam uspio provjeriti prognozu za sva mjesta", "%s: promjena vremena", "Jezik",
             "Tema", "Nebo", "Zalazak", "Priroda", "Ponoć",
-            "Ikonice", "Boje", "Likovi", "U boji", "Linije"
+            "Ikonice", "Boje", "Likovi", "U boji", "Linije",
+            "Vedro", "Djelimično oblačno", "Oblačno", "Magla", "Rosulja", "Kiša",
+            "Jaka kiša", "Ledena kiša", "Snijeg", "Jak snijeg", "Grmljavina", "Grmljavina s gradom",
+            "Mećava", "Kišobran ne pomaže, obuci se toplo"
         },
         { // ro
             "DA", "POATE", "NU", "Ia umbrela", "Va ninge, ia umbrela",
             "Ia-o pentru orice eventualitate", "Azi nu ai nevoie de umbrelă",
-            "Ploaie în jur de %s", "Ninsoare în jur de %s", "Probabilitate de precipitații: %d%%", "Cantitate: %s mm",
+            "Probabilitate de precipitații: %d%%", "Cantitate: %s mm",
             "Temperatura: %s °C", "%d până la %d", "Vânt puternic, mai bine o pelerină de ploaie",
             "Verific prognoza", "Unde ești?", "Nu îți găsesc locația. Adaugă un oraș cu + de sus",
             "Nu știu", "Verifică internetul și încearcă din nou",
@@ -96,12 +104,15 @@ final class Text {
             "Deschide aplicația ca să îți găsesc locația", "Alege-le din meniul de notificări",
             "Nu am putut verifica prognoza pentru toate locurile", "%s: schimbare de vreme", "Limbă",
             "Temă", "Cer", "Apus", "Natură", "Miezul nopții",
-            "Pictograme", "Culori", "Personaje", "Colorate", "Linii"
+            "Pictograme", "Culori", "Personaje", "Colorate", "Linii",
+            "Senin", "Parțial noros", "Noros", "Ceață", "Burniță", "Ploaie",
+            "Ploaie puternică", "Ploaie înghețată", "Ninsoare", "Ninsoare puternică", "Furtună", "Furtună cu grindină",
+            "Viscol", "Umbrela nu ajută, îmbracă-te gros"
         },
         { // zh
             "要", "可能", "不用", "带上雨伞", "会下雪，带上雨伞",
             "带一把以防万一", "今天不需要带伞",
-            "%s 左右有雨", "%s 左右有雪", "降水概率：%d%%", "降水量：%s 毫米",
+            "降水概率：%d%%", "降水量：%s 毫米",
             "气温：%s °C", "%d 至 %d", "风很大，穿雨衣更好",
             "正在查看天气预报", "你在哪里？", "找不到你的位置。请点上方的 + 添加城市",
             "不知道", "请检查网络后重试",
@@ -116,12 +127,15 @@ final class Text {
             "打开应用以确定你的位置", "请在通知菜单中选择",
             "未能查看所有地点的天气预报", "%s：天气有变", "语言",
             "主题", "天空", "日落", "自然", "午夜",
-            "图标", "颜色", "卡通", "彩色", "线条"
+            "图标", "颜色", "卡通", "彩色", "线条",
+            "晴", "多云", "阴", "雾", "毛毛雨", "雨",
+            "大雨", "冻雨", "雪", "大雪", "雷暴", "雷暴伴冰雹",
+            "暴风雪", "雨伞没用，注意保暖"
         },
         { // zh-TW
             "要", "也許", "不用", "帶把傘", "會下雪，帶把傘",
             "帶一把以防萬一", "今天不需要帶傘",
-            "%s 左右有雨", "%s 左右有雪", "降雨機率：%d%%", "降雨量：%s 毫米",
+            "降雨機率：%d%%", "降雨量：%s 毫米",
             "氣溫：%s °C", "%d 至 %d", "風很大，穿雨衣比較好",
             "正在查看天氣預報", "你在哪裡？", "找不到你的位置。請點上方的 + 新增城市",
             "不知道", "請檢查網路後再試一次",
@@ -136,12 +150,15 @@ final class Text {
             "開啟應用程式以找到你的位置", "請在通知選單中選擇",
             "無法查看所有地點的天氣預報", "%s：天氣有變", "語言",
             "主題", "天空", "日落", "自然", "午夜",
-            "圖示", "顏色", "卡通", "彩色", "線條"
+            "圖示", "顏色", "卡通", "彩色", "線條",
+            "晴", "多雲", "陰", "霧", "毛毛雨", "雨",
+            "大雨", "凍雨", "雪", "大雪", "雷雨", "雷雨夾冰雹",
+            "暴風雪", "雨傘沒有用，注意保暖"
         },
         { // hi
             "हाँ", "शायद", "नहीं", "छाता ले जाएँ", "बर्फ़ गिरेगी, छाता ले जाएँ",
             "एहतियात के लिए छाता ले जाएँ", "आज छाते की ज़रूरत नहीं है",
-            "बारिश लगभग %s", "बर्फ़बारी लगभग %s", "वर्षा की संभावना: %d%%", "मात्रा: %s मिमी",
+            "वर्षा की संभावना: %d%%", "मात्रा: %s मिमी",
             "तापमान: %s °C", "%d से %d", "तेज़ हवा है, रेनकोट बेहतर रहेगा",
             "पूर्वानुमान देखा जा रहा है", "आप कहाँ हैं?", "आपका स्थान नहीं मिला। ऊपर + से शहर जोड़ें",
             "पता नहीं", "इंटरनेट जाँचें और फिर कोशिश करें",
@@ -156,12 +173,15 @@ final class Text {
             "स्थान पता करने के लिए ऐप खोलें", "इन्हें सूचना मेनू में चुनें",
             "सभी स्थानों का पूर्वानुमान नहीं देखा जा सका", "%s: मौसम में बदलाव", "भाषा",
             "थीम", "आसमान", "सूर्यास्त", "प्रकृति", "आधी रात",
-            "आइकन", "रंग", "किरदार", "रंगीन", "रेखाएँ"
+            "आइकन", "रंग", "किरदार", "रंगीन", "रेखाएँ",
+            "साफ़ आसमान", "आंशिक बादल", "बादल", "कोहरा", "बूंदाबांदी", "बारिश",
+            "तेज़ बारिश", "जमने वाली बारिश", "बर्फ़बारी", "भारी बर्फ़बारी", "गरज के साथ तूफ़ान", "ओलों के साथ तूफ़ान",
+            "बर्फ़ीला तूफ़ान", "छाता काम नहीं आएगा, गर्म कपड़े पहनें"
         },
         { // es
             "SÍ", "QUIZÁS", "NO", "Lleva paraguas", "Va a nevar, lleva paraguas",
             "Llévalo por si acaso", "Hoy no necesitas paraguas",
-            "Lluvia sobre %s", "Nieve sobre %s", "Probabilidad de precipitación: %d %%", "Cantidad: %s mm",
+            "Probabilidad de precipitación: %d %%", "Cantidad: %s mm",
             "Temperatura: %s °C", "%d a %d", "Viento fuerte, mejor un impermeable",
             "Consultando el pronóstico", "¿Dónde estás?", "No encuentro tu ubicación. Añade una ciudad con + arriba",
             "No lo sé", "Revisa tu conexión a internet e inténtalo de nuevo",
@@ -176,12 +196,15 @@ final class Text {
             "Abre la aplicación para encontrar tu ubicación", "Elígelos en el menú de notificaciones",
             "No pude consultar el pronóstico de todos los lugares", "%s: cambio de tiempo", "Idioma",
             "Tema", "Cielo", "Atardecer", "Naturaleza", "Medianoche",
-            "Iconos", "Colores", "Personajes", "A color", "Líneas"
+            "Iconos", "Colores", "Personajes", "A color", "Líneas",
+            "Despejado", "Parcialmente nublado", "Nublado", "Niebla", "Llovizna", "Lluvia",
+            "Lluvia fuerte", "Lluvia helada", "Nieve", "Nevada fuerte", "Tormenta", "Tormenta con granizo",
+            "Ventisca", "El paraguas no servirá, abrígate bien"
         },
         { // ar
             "نعم", "ربما", "لا", "خذ مظلة", "ستتساقط الثلوج، خذ مظلة",
             "خذها احتياطًا", "لا تحتاج إلى مظلة اليوم",
-            "مطر حوالي %s", "ثلج حوالي %s", "احتمال هطول الأمطار: %d%%", "الكمية: %s مم",
+            "احتمال هطول الأمطار: %d%%", "الكمية: %s مم",
             "درجة الحرارة: %s °C", "%d إلى %d", "رياح قوية، معطف المطر أفضل",
             "جارٍ التحقق من التوقعات", "أين أنت؟", "لا أستطيع تحديد موقعك. أضف مدينة بالضغط على + في الأعلى",
             "لا أعرف", "تحقق من الإنترنت وحاول مرة أخرى",
@@ -196,12 +219,15 @@ final class Text {
             "افتح التطبيق لتحديد موقعك", "اخترها من قائمة الإشعارات",
             "تعذر التحقق من التوقعات لجميع الأماكن", "%s: تغير في الطقس", "اللغة",
             "المظهر", "السماء", "الغروب", "الطبيعة", "منتصف الليل",
-            "الأيقونات", "الألوان", "شخصيات", "ملونة", "خطوط"
+            "الأيقونات", "الألوان", "شخصيات", "ملونة", "خطوط",
+            "صحو", "غائم جزئيًا", "غائم", "ضباب", "رذاذ", "مطر",
+            "مطر غزير", "مطر متجمد", "ثلج", "ثلج كثيف", "عاصفة رعدية", "عاصفة رعدية مع برد",
+            "عاصفة ثلجية", "المظلة لن تفيد، ارتدِ ملابس دافئة"
         },
         { // fr
             "OUI", "PEUT-ÊTRE", "NON", "Prends un parapluie", "Il va neiger, prends un parapluie",
             "Prends-en un au cas où", "Pas besoin de parapluie aujourd'hui",
-            "Pluie vers %s", "Neige vers %s", "Risque de précipitations : %d %%", "Quantité : %s mm",
+            "Risque de précipitations : %d %%", "Quantité : %s mm",
             "Température : %s °C", "%d à %d", "Vent fort, mieux vaut un imperméable",
             "Je consulte les prévisions", "Où es-tu ?", "Je ne trouve pas ta position. Ajoute une ville avec + en haut",
             "Je ne sais pas", "Vérifie ta connexion internet et réessaie",
@@ -216,12 +242,15 @@ final class Text {
             "Ouvre l'application pour trouver ta position", "Choisis-les dans le menu des notifications",
             "Je n'ai pas pu vérifier les prévisions de tous les lieux", "%s : changement de temps", "Langue",
             "Thème", "Ciel", "Coucher de soleil", "Nature", "Minuit",
-            "Icônes", "Couleurs", "Personnages", "En couleur", "Lignes"
+            "Icônes", "Couleurs", "Personnages", "En couleur", "Lignes",
+            "Dégagé", "Partiellement nuageux", "Nuageux", "Brouillard", "Bruine", "Pluie",
+            "Forte pluie", "Pluie verglaçante", "Neige", "Fortes chutes de neige", "Orage", "Orage avec grêle",
+            "Blizzard", "Un parapluie ne servira à rien, couvre-toi bien"
         },
         { // pt
             "SIM", "TALVEZ", "NÃO", "Leve um guarda-chuva", "Vai nevar, leve um guarda-chuva",
             "Leve um por precaução", "Hoje você não precisa de guarda-chuva",
-            "Chuva por volta de %s", "Neve por volta de %s", "Probabilidade de precipitação: %d%%", "Quantidade: %s mm",
+            "Probabilidade de precipitação: %d%%", "Quantidade: %s mm",
             "Temperatura: %s °C", "%d a %d", "Vento forte, melhor uma capa de chuva",
             "Consultando a previsão", "Onde você está?", "Não encontro sua localização. Adicione uma cidade no + acima",
             "Não sei", "Verifique a internet e tente de novo",
@@ -236,12 +265,15 @@ final class Text {
             "Abra o aplicativo para encontrar sua localização", "Escolha no menu de notificações",
             "Não consegui consultar a previsão de todos os lugares", "%s: mudança no tempo", "Idioma",
             "Tema", "Céu", "Pôr do sol", "Natureza", "Meia-noite",
-            "Ícones", "Cores", "Personagens", "Coloridos", "Linhas"
+            "Ícones", "Cores", "Personagens", "Coloridos", "Linhas",
+            "Céu limpo", "Parcialmente nublado", "Nublado", "Nevoeiro", "Garoa", "Chuva",
+            "Chuva forte", "Chuva congelante", "Neve", "Neve forte", "Trovoada", "Trovoada com granizo",
+            "Nevasca", "O guarda-chuva não vai ajudar, agasalhe-se bem"
         },
         { // ru
             "ДА", "ВОЗМОЖНО", "НЕТ", "Возьми зонт", "Будет снег, возьми зонт",
             "Возьми на всякий случай", "Сегодня зонт не нужен",
-            "Дождь около %s", "Снег около %s", "Вероятность осадков: %d %%", "Количество: %s мм",
+            "Вероятность осадков: %d %%", "Количество: %s мм",
             "Температура: %s °C", "от %d до %d", "Сильный ветер, лучше дождевик",
             "Проверяю прогноз", "Где ты?", "Не могу определить местоположение. Добавь город через + вверху",
             "Не знаю", "Проверь интернет и попробуй снова",
@@ -256,12 +288,15 @@ final class Text {
             "Открой приложение, чтобы определить место", "Выбери их в меню уведомлений",
             "Не удалось проверить прогноз для всех мест", "%s: погода меняется", "Язык",
             "Тема", "Небо", "Закат", "Природа", "Полночь",
-            "Значки", "Цвета", "Персонажи", "Цветные", "Линии"
+            "Значки", "Цвета", "Персонажи", "Цветные", "Линии",
+            "Ясно", "Переменная облачность", "Облачно", "Туман", "Морось", "Дождь",
+            "Сильный дождь", "Ледяной дождь", "Снег", "Сильный снег", "Гроза", "Гроза с градом",
+            "Метель", "Зонт не поможет, оденься теплее"
         },
         { // de
             "JA", "VIELLEICHT", "NEIN", "Nimm einen Regenschirm mit", "Es schneit, nimm einen Schirm mit",
             "Nimm sicherheitshalber einen mit", "Heute brauchst du keinen Regenschirm",
-            "Regen etwa %s", "Schnee etwa %s", "Niederschlagsrisiko: %d %%", "Menge: %s mm",
+            "Niederschlagsrisiko: %d %%", "Menge: %s mm",
             "Temperatur: %s °C", "%d bis %d", "Starker Wind, besser eine Regenjacke",
             "Ich prüfe die Vorhersage", "Wo bist du?", "Ich finde deinen Standort nicht. Füge oben mit + eine Stadt hinzu",
             "Weiß nicht", "Prüfe dein Internet und versuche es erneut",
@@ -276,12 +311,15 @@ final class Text {
             "Öffne die App, damit ich deinen Standort finde", "Wähle sie im Benachrichtigungsmenü",
             "Ich konnte die Vorhersage nicht für alle Orte prüfen", "%s: Wetteränderung", "Sprache",
             "Design", "Himmel", "Sonnenuntergang", "Natur", "Mitternacht",
-            "Symbole", "Farben", "Figuren", "Bunt", "Linien"
+            "Symbole", "Farben", "Figuren", "Bunt", "Linien",
+            "Klar", "Teilweise bewölkt", "Bewölkt", "Nebel", "Nieselregen", "Regen",
+            "Starker Regen", "Gefrierender Regen", "Schnee", "Starker Schneefall", "Gewitter", "Gewitter mit Hagel",
+            "Schneesturm", "Ein Schirm hilft nicht, zieh dich warm an"
         },
         { // it
             "SÌ", "FORSE", "NO", "Prendi l'ombrello", "Nevicherà, prendi l'ombrello",
             "Prendilo per sicurezza", "Oggi non ti serve l'ombrello",
-            "Pioggia verso %s", "Neve verso %s", "Probabilità di precipitazioni: %d%%", "Quantità: %s mm",
+            "Probabilità di precipitazioni: %d%%", "Quantità: %s mm",
             "Temperatura: %s °C", "da %d a %d", "Vento forte, meglio un impermeabile",
             "Controllo le previsioni", "Dove sei?", "Non trovo la tua posizione. Aggiungi una città con + in alto",
             "Non lo so", "Controlla la connessione a internet e riprova",
@@ -296,12 +334,15 @@ final class Text {
             "Apri l'app per trovare la tua posizione", "Sceglili nel menu delle notifiche",
             "Non sono riuscito a controllare le previsioni per tutti i luoghi", "%s: il tempo cambia", "Lingua",
             "Tema", "Cielo", "Tramonto", "Natura", "Mezzanotte",
-            "Icone", "Colori", "Personaggi", "A colori", "Linee"
+            "Icone", "Colori", "Personaggi", "A colori", "Linee",
+            "Sereno", "Parzialmente nuvoloso", "Nuvoloso", "Nebbia", "Pioviggine", "Pioggia",
+            "Pioggia forte", "Pioggia gelata", "Neve", "Neve forte", "Temporale", "Temporale con grandine",
+            "Bufera di neve", "L'ombrello non serve, copriti bene"
         },
         { // kk
             "ИӘ", "МҮМКІН", "ЖОҚ", "Қолшатыр ал", "Қар жауады, қолшатыр ал",
             "Қолшатырды қалай болғанда да ала шық", "Бүгін қолшатыр керек емес",
-            "Жаңбыр, шамамен %s", "Қар, шамамен %s", "Жауын-шашын ықтималдығы: %d%%", "Мөлшері: %s мм",
+            "Жауын-шашын ықтималдығы: %d%%", "Мөлшері: %s мм",
             "Температура: %s °C", "%d … %d", "Жел қатты, жаңбырдан қорғайтын плащ дұрыс",
             "Ауа райы болжамын тексеріп жатырмын", "Сен қайдасың?", "Орналасқан жеріңді таба алмадым. Жоғарыдағы + арқылы қала қос",
             "Білмеймін", "Интернетті тексеріп, қайталап көр",
@@ -310,13 +351,16 @@ final class Text {
             "Орын қосу", "мысалы, Алматы", "Орынды жою үшін оның қойындысын басып тұр.", "Іздеу", "Бас тарту",
             "Іздеп жатырмын: %s", "Табылмады", "Бұл қаланы таба алмадым",
             "Болжамды көру үшін қала таңда", "Қала таңда", "%s жойылсын ба?", "Жою",
-            "Хабарландыру", "Хабарландыру уақыты: %s", "Хабарландыру өшірулі", "Хабарландыруларға рұқсат беру",
+            "Хабарландыру", "Хабарландыру: %s", "Хабарландыру өшірулі", "Хабарландыруларға рұқсат беру",
             "Орын таңдалмаған", "Уақытты өзгерту", "Күн ішіндегі күрт өзгерістер: %s", "Қазір тексеріп көру",
             "Барлығын өшіру", "Орындарды таңдау", "Фондық режимде жұмыс істеуге рұқсат беру", "Хабарландыру алатын орындар", "Дайын",
             "Орныңды анықтау үшін қолданбаны аш", "Оларды хабарландыру мәзірінен таңда",
             "Барлық орынның болжамын тексере алмадым", "%s: ауа райы өзгереді", "Тіл",
             "Тақырып", "Аспан", "Күн батуы", "Табиғат", "Түн ортасы",
-            "Белгішелер", "Түстер", "Кейіпкерлер", "Түрлі түсті", "Сызықтар"
+            "Белгішелер", "Түстер", "Кейіпкерлер", "Түрлі түсті", "Сызықтар",
+            "Ашық", "Ішінара бұлтты", "Бұлтты", "Тұман", "Сіркіреме жаңбыр", "Жаңбыр",
+            "Қатты жаңбыр", "Мұздақ жаңбыр", "Қар", "Қалың қар", "Найзағай", "Бұршақты найзағай",
+            "Боран", "Қолшатыр көмектеспейді, жылы киін"
         }
     };
 
@@ -333,6 +377,12 @@ final class Text {
         }
         // Uvijek kroz format, jer "%%" mora postati "%".
         return String.format(Locale.ROOT, ALL[index(lang)][key.ordinal()], args);
+    }
+
+    /** Vremenska pojava i sati, npr. "Snow · 14:00–16:00". */
+    static String during(String lang, K state, int from, int to) {
+        String hours = String.format(Locale.ROOT, "%02d:00–%02d:00", from, to);
+        return get(lang, state) + " · " + (lang.equals("ar") ? "\u2068" + hours + "\u2069" : hours);
     }
 
     /** Decimalni zarez ili tacka. */
