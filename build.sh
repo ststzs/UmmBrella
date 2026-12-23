@@ -23,7 +23,7 @@ java -Dstdout.encoding=UTF-8 -cp build/test ba.kisobran.app.DailyTest
 java -Dstdout.encoding=UTF-8 -cp build/test ba.kisobran.app.PaletteTest
 java -Dstdout.encoding=UTF-8 -cp build/test ba.kisobran.app.UpdateTest
 dalvik-exchange --dex --min-sdk-version=26 --output=build/classes.dex build/classes
-aapt package -f -M AndroidManifest.xml -S res -I $JAR -0 arsc -F build/u.apk
+aapt package -f -M AndroidManifest.xml -S res -A assets -I $JAR -0 arsc -F build/u.apk
 (cd build && aapt add u.apk classes.dex >/dev/null)
 zipalign -f 4 build/u.apk build/a.apk
 VER=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)

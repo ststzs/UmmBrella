@@ -64,6 +64,8 @@ final class Updater {
 
     // ---- Sta je zapamceno ----
 
+    boolean loading() { return state == LOADING; }
+
     static String installed(Context c) {
         try {
             return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;

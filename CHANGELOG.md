@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.7
+
+### New
+
+- Six app icons for your home screen: the original, Sunset, Night, the sun with sunglasses, an angry storm cloud and a simple line icon
+- Five new fonts next to the system one: Nunito, Montserrat, Literata, Caveat and Pixelify
+- Both are at the bottom of the theme menu
+
 ## 2.6
 
 ### New

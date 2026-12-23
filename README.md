@@ -9,6 +9,7 @@ A small Android app (Android 8+) that tells you whether you need an umbrella tod
 - Checks GitHub for a new version when you open it and every 15 minutes while it is open, and downloads and installs new versions from inside the app
 - 14 languages, English by default
 - Four animated backgrounds that follow the weather, four gradient themes (Sunset by default) and three icon styles, the same everywhere or different for each place
+- Six app icons and six fonts to choose from
 
 See [what's new](CHANGELOG.md).
 
@@ -29,3 +30,5 @@ KEY_PASS=your-password ./build.sh
 This runs the tests and writes `UmmBrella-<version>.apk`. The signing key `kljuc.jks` is not in the
 repository. If it is missing, the script creates a new one, and an APK signed with a different key
 cannot be installed over an existing copy of the app.
+
+The fonts in `assets/fonts` (Nunito, Montserrat, Literata, Caveat, Pixelify Sans) are reduced versions of the originals, under the SIL Open Font License; the license texts are next to them.

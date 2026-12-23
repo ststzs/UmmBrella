@@ -302,7 +302,7 @@ public class Reminder extends BroadcastReceiver {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         channel(c, nm);
         PendingIntent open = PendingIntent.getActivity(c, 2,
-                new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                new Intent(c, Screen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         nm.notify(tag, 1, new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notify)
                 .setColor(0xFF1E5AA8).setContentTitle(title).setContentText(text)

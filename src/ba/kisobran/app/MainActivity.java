@@ -126,6 +126,7 @@ public class MainActivity extends Activity {
         lang = Reminder.lang(this); // prije svega sto pise u postavke
         loadPlaces();
         look(selected);
+        font = Font.valid(prefs.getInt("font", 0), lang);
         scene = new Scene(sceneStyle, 0.3f);
         buildUi();
         updater = new Updater(this);
@@ -320,6 +321,8 @@ public class MainActivity extends Activity {
     @Override protected void onStop() {
         scene.run(false);
         behind.stop();
+        // Tek kad aplikacija nije na ekranu, jer neki telefoni tada osvjeze pocetni ekran.
+        if (!isChangingConfigurations() && !updater.loading()) AppIcon.apply(this, appIcon());
         ui.removeCallbacks(checkAgain);
         super.onStop();
     }
@@ -792,10 +795,19 @@ public class MainActivity extends Activity {
 
     void dress(Dialog d) {
         d.getWindow().setBackgroundDrawable(new InsetDrawable(card(), dp(16)));
+        if (font != 0) letters(d.getWindow().getDecorView());
         if (!(d instanceof AlertDialog)) return;
+        if (font != 0 && ((AlertDialog) d).getListView() != null) { // redovi spiska nastaju kasnije
+            ((AlertDialog) d).getListView().setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+                @Override public void onChildViewAdded(View list, View row) { letters(row); }
+                @Override public void onChildViewRemoved(View list, View row) { }
+            });
+        }
         for (int which : new int[]{DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE}) {
             Button b = ((AlertDialog) d).getButton(which);
-            if (b != null) b.setTextColor(Color.WHITE);
+            if (b == null) continue;
+            b.setTextColor(Color.WHITE);
+            if (font != 0) b.setTypeface(font(true));
         }
     }
 
@@ -892,7 +904,7 @@ public class MainActivity extends Activity {
             t.setText(value);
             t.setTextSize(16);
             t.setTextColor(Color.WHITE);
-            t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setTypeface(font(true));
             t.setPadding(dp(12), dp(6), dp(12), dp(6));
             t.setBackground(rounded(0x33FFFFFF, 14));
             row.addView(t);
@@ -1169,7 +1181,7 @@ public class MainActivity extends Activity {
                 answer.setText(f.answerText(lang));
                 answer.setTextSize(13);
                 answer.setTextColor(Color.WHITE);
-                answer.setTypeface(Typeface.DEFAULT_BOLD);
+                answer.setTypeface(font(true));
                 answer.setPadding(dp(11), dp(5), dp(11), dp(5));
                 GradientDrawable badge = rounded(Palette.COLORS[theme][f.answer][1], 13);
                 badge.setStroke(dp(1), 0x66FFFFFF);
@@ -1526,7 +1538,7 @@ public class MainActivity extends Activity {
         current = new TextView(this);
         current.setTextSize(18);
         current.setTextColor(Color.WHITE);
-        current.setTypeface(Typeface.DEFAULT_BOLD);
+        current.setTypeface(font(true));
         current.setSingleLine(true);
         current.setEllipsize(TextUtils.TruncateAt.END);
         current.setGravity(Gravity.CENTER);
@@ -1564,6 +1576,8 @@ public class MainActivity extends Activity {
         bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // ikonice su uvijek lijevo
         source = text(bottom, 11, false, 0);
         source.setTextSize(10.5f);
+        source.setTypeface(Typeface.DEFAULT); // siri font bi ga prelomio u dva reda
+        source.setTag(SAMPLE);
         source.setGravity(Gravity.CENTER);
         source.setPadding(dp(10), dp(5), dp(10), dp(6));
         bottom.removeView(source);
@@ -1693,7 +1707,7 @@ public class MainActivity extends Activity {
             @Override public void run() { checkResult = null; }
         });
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.mipmap.ic_launcher);
+        logo.setImageResource(AppIcon.IMAGES[appIcon()]);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(84), dp(84));
         lp.gravity = Gravity.CENTER_HORIZONTAL;
         body.addView(logo, lp);
@@ -1745,7 +1759,7 @@ public class MainActivity extends Activity {
         t.setTextSize(sp);
         t.setTextColor(Color.WHITE);
         t.setGravity(Gravity.CENTER);
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTypeface(font(bold));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(top);
         box.addView(t, lp);
@@ -1957,18 +1971,9 @@ public class MainActivity extends Activity {
         list.addView(styles, new LinearLayout.LayoutParams(-1, -2));
 
         heading(list, Text.K.SCENES);
-        LinearLayout line = null;
-        for (int k = 0; k < 6; k++) { // dva reda po tri, zadnje mjesto je prazno
-            if (k % 3 == 0) {
-                line = new LinearLayout(this);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-                lp.bottomMargin = dp(6);
-                list.addView(line, lp);
-            }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
-            if (k % 3 > 0) lp.leftMargin = dp(6);
-            line.addView(k < Scene.ORDER.length ? sceneCard(list, Scene.ORDER[k]) : new View(this), lp);
-        }
+        View[] scenes = new View[Scene.ORDER.length];
+        for (int k = 0; k < scenes.length; k++) scenes[k] = sceneCard(list, Scene.ORDER[k]);
+        grid(list, scenes);
 
         heading(list, Text.K.COLORS);
         for (final int i : Palette.ORDER) {
@@ -1999,6 +2004,112 @@ public class MainActivity extends Activity {
             itemSize.bottomMargin = dp(6);
             list.addView(item, itemSize);
         }
+
+        if (!sameLook()) { // ispod crte je ono sto se ne bira po mjestima
+            View line = new View(this);
+            line.setBackgroundColor(0x33FFFFFF);
+            LinearLayout.LayoutParams lineSize = new LinearLayout.LayoutParams(-1, dp(1));
+            lineSize.topMargin = lineSize.bottomMargin = dp(12);
+            list.addView(line, lineSize);
+            TextView whole = text(list, 16, true, 0);
+            whole.setText(tr(Text.K.WHOLE_APP));
+            whole.setGravity(Gravity.START);
+        }
+        heading(list, Text.K.FONT);
+        List<View> fonts = new ArrayList<>();
+        for (int k = 0; k < Font.NAMES.length; k++) if (Font.fits(k, lang)) fonts.add(fontCard(list, k));
+        grid(list, fonts.toArray(new View[0]));
+        heading(list, Text.K.APP_ICON);
+        View[] apps = new View[AppIcon.IMAGES.length];
+        for (int k = 0; k < apps.length; k++) apps[k] = appIconCard(list, k);
+        grid(list, apps);
+        TextView hint = text(list, 13, false, 0);
+        hint.setText(tr(Text.K.APP_ICON_INFO));
+        hint.setTextColor(SOFT);
+        hint.setGravity(Gravity.START);
+        hint.setPadding(0, 0, 0, dp(6));
+    }
+
+    /** Po tri u redu, iste sirine i kad zadnji red nije pun. */
+    private void grid(LinearLayout list, View[] cards) {
+        LinearLayout line = null;
+        for (int k = 0; k < (cards.length + 2) / 3 * 3; k++) {
+            if (k % 3 == 0) {
+                line = new LinearLayout(this);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.bottomMargin = dp(6);
+                list.addView(line, lp);
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+            if (k % 3 > 0) lp.leftMargin = dp(6);
+            line.addView(k < cards.length ? cards[k] : new View(this), lp);
+        }
+    }
+
+    // ---- Font i ikonica aplikacije ----
+
+    private int font;
+
+    Typeface font(boolean bold) { return Font.get(getAssets(), font, bold); }
+
+    /** Postavi izabrani font na sve natpise u prozoru, osim na primjere drugih fontova i izvor. */
+    private void letters(View v) {
+        if (v.getTag() == SAMPLE) return;
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            t.setTypeface(font(t.getTypeface() != null && t.getTypeface().isBold()));
+        } else if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) letters(g.getChildAt(i));
+        }
+    }
+
+    private static final Object SAMPLE = new Object();
+
+    private View fontCard(final LinearLayout list, final int index) {
+        LinearLayout card = option(index == font);
+        card.setTag(SAMPLE);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView sample = text(card, 28, true, 0);
+        sample.setText("Aa");
+        sample.setTypeface(Font.get(getAssets(), index, true));
+        sample.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        TextView name = text(card, 13, index == font, 2);
+        name.setText(index == 0 ? tr(Text.K.PHONE_FONT) : Font.NAMES[index]);
+        name.setTypeface(Font.get(getAssets(), index, index == font));
+        oneLine(name);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (index == font) return;
+                font = index;
+                prefs.edit().putInt("font", index).apply();
+                letters(root);
+                if (panel != null) letters(panel.getWindow().getDecorView());
+                fillThemes(list);
+            }
+        });
+        return card;
+    }
+
+    private int appIcon() { return AppIcon.valid(prefs.getInt("appIcon", 0)); }
+
+    private View appIconCard(final LinearLayout list, final int index) {
+        LinearLayout card = option(index == appIcon());
+        card.setGravity(Gravity.CENTER);
+        card.setContentDescription(tr(Text.K.APP_ICON) + " " + (index + 1));
+        ImageView v = new ImageView(this);
+        v.setImageResource(AppIcon.IMAGES[index]);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(60), dp(60));
+        lp.topMargin = dp(4);
+        lp.bottomMargin = dp(2);
+        card.addView(v, lp);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                prefs.edit().putInt("appIcon", index).apply(); // mijenja se pri izlasku
+                fillThemes(list);
+            }
+        });
+        return card;
     }
 
     /** Duza rijec se malo smanji umjesto da se prelomi. */

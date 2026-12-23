@@ -24,7 +24,8 @@ final class Text {
         DOWNLOADING, INSTALL, UPDATE_READY, UPDATE_ALLOW, UPDATE_FAILED, TRY_AGAIN, DRAG,
         SCENES, NO_SCENE, LANDSCAPE, CITY, WINDOW, WAVES,
         SAME_LOOK, SAME_LOOK_INFO, SETTINGS, ABOUT, VERSION,
-        CHECK_NEW, CHECK_NEW_INFO, LOOKING, LATEST, CHECK_FAILED
+        CHECK_NEW, CHECK_NEW_INFO, LOOKING, LATEST, CHECK_FAILED,
+        WHOLE_APP, FONT, APP_ICON, APP_ICON_INFO, PHONE_FONT
     }
 
     static final String DEFAULT = "en";
@@ -74,7 +75,8 @@ final class Text {
             "The update didn't work. Check your internet and try again.", "Try again", "Drag to change the order",
             "Backgrounds", "None", "Landscape", "City", "Window", "Waves",
             "Same theme for all places", "Turn off to give each place its own look", "Settings", "About", "Version %s",
-            "Check for a new version", "The app also checks on its own", "Checking", "You have the latest version", "I couldn't check. Check your internet and try again"
+            "Check for a new version", "The app also checks on its own", "Checking", "You have the latest version", "I couldn't check. Check your internet and try again",
+            "For the whole app", "Font", "App icon", "Changes when you leave the app. If the icon disappears from your home screen, add it again", "System"
         },
         { // sr
             "DA", "MOŽDA", "NE", "Ponesi kišobran", "Pada snijeg, ponesi kišobran",
@@ -108,7 +110,8 @@ final class Text {
             "Ažuriranje nije uspjelo. Provjeri internet pa pokušaj ponovo.", "Pokušaj ponovo", "Prevuci da promijeniš redoslijed",
             "Pozadine", "Bez pozadine", "Pejzaž", "Grad", "Prozor", "Talasi",
             "Ista tema za sva mjesta", "Isključi da svako mjesto ima svoj izgled", "Postavke", "O aplikaciji", "Verzija %s",
-            "Provjeri novu verziju", "Aplikacija provjerava i sama", "Provjeravam", "Imaš najnoviju verziju", "Provjera nije uspjela. Provjeri internet pa pokušaj ponovo"
+            "Provjeri novu verziju", "Aplikacija provjerava i sama", "Provjeravam", "Imaš najnoviju verziju", "Provjera nije uspjela. Provjeri internet pa pokušaj ponovo",
+            "Za cijelu aplikaciju", "Font", "Ikonica aplikacije", "Mijenja se kad izađeš iz aplikacije. Ako nestane s početnog ekrana, dodaj je ponovo", "Sistemski"
         },
         { // ro
             "DA", "POATE", "NU", "Ia umbrela", "Va ninge, ia umbrela",
@@ -142,7 +145,8 @@ final class Text {
             "Actualizarea nu a reușit. Verifică internetul și încearcă din nou.", "Încearcă din nou", "Trage pentru a schimba ordinea",
             "Fundaluri", "Fără fundal", "Peisaj", "Oraș", "Fereastră", "Valuri",
             "Aceeași temă pentru toate locurile", "Dezactivează ca fiecare loc să aibă propriul aspect", "Setări", "Despre", "Versiunea %s",
-            "Caută o versiune nouă", "Aplicația verifică și singură", "Verific", "Ai cea mai nouă versiune", "Nu am putut verifica. Verifică internetul și încearcă din nou"
+            "Caută o versiune nouă", "Aplicația verifică și singură", "Verific", "Ai cea mai nouă versiune", "Nu am putut verifica. Verifică internetul și încearcă din nou",
+            "Pentru toată aplicația", "Font", "Pictograma aplicației", "Se schimbă când ieși din aplicație. Dacă dispare de pe ecranul principal, adaug-o din nou", "Sistem"
         },
         { // zh
             "要", "可能", "不用", "带上雨伞", "会下雪，带上雨伞",
@@ -176,7 +180,8 @@ final class Text {
             "更新失败。请检查网络后重试。", "重试", "拖动以更改顺序",
             "背景", "无", "风景", "城市", "窗外", "波浪",
             "所有地点使用相同主题", "关闭后，每个地点可有自己的外观", "设置", "关于", "版本 %s",
-            "检查新版本", "应用也会自动检查", "正在检查", "已是最新版本", "检查失败。请检查网络后重试"
+            "检查新版本", "应用也会自动检查", "正在检查", "已是最新版本", "检查失败。请检查网络后重试",
+            "适用于整个应用", "字体", "应用图标", "离开应用后更换。如果图标从主屏幕消失，请重新添加", "系统"
         },
         { // zh-TW
             "要", "也許", "不用", "帶把傘", "會下雪，帶把傘",
@@ -210,7 +215,8 @@ final class Text {
             "更新失敗。請檢查網路後再試一次。", "再試一次", "拖曳以變更順序",
             "背景", "無", "風景", "城市", "窗外", "波浪",
             "所有地點使用相同主題", "關閉後，每個地點可有自己的外觀", "設定", "關於", "版本 %s",
-            "檢查新版本", "應用程式也會自動檢查", "正在檢查", "已是最新版本", "檢查失敗。請檢查網路後再試一次"
+            "檢查新版本", "應用程式也會自動檢查", "正在檢查", "已是最新版本", "檢查失敗。請檢查網路後再試一次",
+            "適用於整個應用程式", "字型", "應用程式圖示", "離開應用程式後更換。如果圖示從主畫面消失，請重新加入", "系統"
         },
         { // hi
             "हाँ", "शायद", "नहीं", "छाता ले जाएँ", "बर्फ़ गिरेगी, छाता ले जाएँ",
@@ -244,7 +250,8 @@ final class Text {
             "अपडेट नहीं हो पाया। इंटरनेट जाँचें और फिर कोशिश करें।", "फिर कोशिश करें", "क्रम बदलने के लिए खींचें",
             "पृष्ठभूमि", "कोई नहीं", "प्राकृतिक दृश्य", "शहर", "खिड़की", "लहरें",
             "सभी जगहों के लिए एक ही थीम", "बंद करने पर हर जगह का अपना रूप होगा", "सेटिंग", "ऐप के बारे में", "संस्करण %s",
-            "नया संस्करण जाँचें", "ऐप खुद भी जाँचता है", "जाँच हो रही है", "आपके पास सबसे नया संस्करण है", "जाँच नहीं हो पाई। इंटरनेट देखें और फिर कोशिश करें"
+            "नया संस्करण जाँचें", "ऐप खुद भी जाँचता है", "जाँच हो रही है", "आपके पास सबसे नया संस्करण है", "जाँच नहीं हो पाई। इंटरनेट देखें और फिर कोशिश करें",
+            "पूरे ऐप के लिए", "फ़ॉन्ट", "ऐप आइकन", "ऐप से बाहर निकलने पर बदलता है। अगर आइकन होम स्क्रीन से हट जाए, तो उसे फिर से जोड़ें", "सिस्टम"
         },
         { // es
             "SÍ", "QUIZÁS", "NO", "Lleva paraguas", "Va a nevar, lleva paraguas",
@@ -278,7 +285,8 @@ final class Text {
             "La actualización no funcionó. Revisa tu conexión e inténtalo de nuevo.", "Reintentar", "Arrastra para cambiar el orden",
             "Fondos", "Ninguno", "Paisaje", "Ciudad", "Ventana", "Olas",
             "El mismo tema para todos los lugares", "Desactívalo para que cada lugar tenga su propio aspecto", "Ajustes", "Acerca de", "Versión %s",
-            "Buscar una versión nueva", "La aplicación también lo comprueba sola", "Comprobando", "Tienes la última versión", "No se pudo comprobar. Revisa tu conexión e inténtalo de nuevo"
+            "Buscar una versión nueva", "La aplicación también lo comprueba sola", "Comprobando", "Tienes la última versión", "No se pudo comprobar. Revisa tu conexión e inténtalo de nuevo",
+            "Para toda la aplicación", "Fuente", "Icono de la aplicación", "Cambia al salir de la aplicación. Si desaparece de la pantalla de inicio, añádelo de nuevo", "Sistema"
         },
         { // ar
             "نعم", "ربما", "لا", "خذ مظلة", "ستتساقط الثلوج، خذ مظلة",
@@ -312,7 +320,8 @@ final class Text {
             "لم ينجح التحديث. تحقق من الإنترنت وحاول مرة أخرى.", "حاول مرة أخرى", "اسحب لتغيير الترتيب",
             "الخلفيات", "بدون", "منظر طبيعي", "مدينة", "نافذة", "أمواج",
             "نفس المظهر لكل الأماكن", "أوقفه ليكون لكل مكان مظهره الخاص", "الإعدادات", "حول التطبيق", "الإصدار %s",
-            "التحقق من وجود إصدار جديد", "يتحقق التطبيق تلقائيًا أيضًا", "جارٍ التحقق", "لديك أحدث إصدار", "تعذّر التحقق. تأكد من الإنترنت وحاول مرة أخرى"
+            "التحقق من وجود إصدار جديد", "يتحقق التطبيق تلقائيًا أيضًا", "جارٍ التحقق", "لديك أحدث إصدار", "تعذّر التحقق. تأكد من الإنترنت وحاول مرة أخرى",
+            "للتطبيق كله", "الخط", "أيقونة التطبيق", "تتغير عند الخروج من التطبيق. إذا اختفت من الشاشة الرئيسية فأضفها من جديد", "النظام"
         },
         { // fr
             "OUI", "PEUT-ÊTRE", "NON", "Prends un parapluie", "Il va neiger, prends un parapluie",
@@ -346,7 +355,8 @@ final class Text {
             "La mise à jour a échoué. Vérifie ta connexion et réessaie.", "Réessayer", "Fais glisser pour changer l'ordre",
             "Fonds", "Aucun", "Paysage", "Ville", "Fenêtre", "Vagues",
             "Même thème pour tous les lieux", "Désactive pour donner à chaque lieu son propre style", "Réglages", "À propos", "Version %s",
-            "Rechercher une nouvelle version", "L'application vérifie aussi toute seule", "Vérification", "Tu as la dernière version", "Vérification impossible. Vérifie ta connexion et réessaie"
+            "Rechercher une nouvelle version", "L'application vérifie aussi toute seule", "Vérification", "Tu as la dernière version", "Vérification impossible. Vérifie ta connexion et réessaie",
+            "Pour toute l'application", "Police", "Icône de l'application", "Elle change quand tu quittes l'application. Si elle disparaît de l'écran d'accueil, ajoute-la à nouveau", "Système"
         },
         { // pt
             "SIM", "TALVEZ", "NÃO", "Leve um guarda-chuva", "Vai nevar, leve um guarda-chuva",
@@ -380,7 +390,8 @@ final class Text {
             "A atualização não funcionou. Verifique a internet e tente de novo.", "Tentar de novo", "Arraste para mudar a ordem",
             "Fundos", "Nenhum", "Paisagem", "Cidade", "Janela", "Ondas",
             "Mesmo tema para todos os lugares", "Desative para dar a cada lugar seu próprio visual", "Configurações", "Sobre", "Versão %s",
-            "Procurar nova versão", "O aplicativo também verifica sozinho", "Verificando", "Você tem a versão mais recente", "Não foi possível verificar. Confira a internet e tente de novo"
+            "Procurar nova versão", "O aplicativo também verifica sozinho", "Verificando", "Você tem a versão mais recente", "Não foi possível verificar. Confira a internet e tente de novo",
+            "Para todo o aplicativo", "Fonte", "Ícone do aplicativo", "Muda quando você sai do aplicativo. Se sumir da tela inicial, adicione de novo", "Sistema"
         },
         { // ru
             "ДА", "ВОЗМОЖНО", "НЕТ", "Возьми зонт", "Будет снег, возьми зонт",
@@ -414,7 +425,8 @@ final class Text {
             "Обновить не получилось. Проверь интернет и попробуй ещё раз.", "Ещё раз", "Перетащи, чтобы изменить порядок",
             "Фоны", "Без фона", "Пейзаж", "Город", "Окно", "Волны",
             "Одна тема для всех мест", "Выключи, чтобы у каждого места был свой вид", "Настройки", "О приложении", "Версия %s",
-            "Проверить новую версию", "Приложение проверяет и само", "Проверяю", "У тебя последняя версия", "Проверить не получилось. Проверь интернет и попробуй ещё раз"
+            "Проверить новую версию", "Приложение проверяет и само", "Проверяю", "У тебя последняя версия", "Проверить не получилось. Проверь интернет и попробуй ещё раз",
+            "Для всего приложения", "Шрифт", "Значок приложения", "Меняется, когда ты выходишь из приложения. Если значок пропадёт с главного экрана, добавь его снова", "Системный"
         },
         { // de
             "JA", "VIELLEICHT", "NEIN", "Nimm einen Regenschirm mit", "Es schneit, nimm einen Schirm mit",
@@ -448,7 +460,8 @@ final class Text {
             "Das Update hat nicht geklappt. Prüfe dein Internet und versuche es noch einmal.", "Noch einmal", "Ziehen, um die Reihenfolge zu ändern",
             "Hintergründe", "Keiner", "Landschaft", "Stadt", "Fenster", "Wellen",
             "Gleiches Design für alle Orte", "Ausschalten, um jedem Ort ein eigenes Aussehen zu geben", "Einstellungen", "Über die App", "Version %s",
-            "Nach neuer Version suchen", "Die App prüft auch von selbst", "Wird geprüft", "Du hast die neueste Version", "Prüfung fehlgeschlagen. Prüfe dein Internet und versuche es noch einmal"
+            "Nach neuer Version suchen", "Die App prüft auch von selbst", "Wird geprüft", "Du hast die neueste Version", "Prüfung fehlgeschlagen. Prüfe dein Internet und versuche es noch einmal",
+            "Für die ganze App", "Schrift", "App-Symbol", "Ändert sich, wenn du die App verlässt. Falls es vom Startbildschirm verschwindet, füge es neu hinzu", "System"
         },
         { // it
             "SÌ", "FORSE", "NO", "Prendi l'ombrello", "Nevicherà, prendi l'ombrello",
@@ -482,7 +495,8 @@ final class Text {
             "L'aggiornamento non è riuscito. Controlla internet e riprova.", "Riprova", "Trascina per cambiare l'ordine",
             "Sfondi", "Nessuno", "Paesaggio", "Città", "Finestra", "Onde",
             "Stesso tema per tutti i luoghi", "Disattiva per dare a ogni luogo il suo aspetto", "Impostazioni", "Informazioni", "Versione %s",
-            "Cerca una nuova versione", "L'app controlla anche da sola", "Controllo in corso", "Hai la versione più recente", "Controllo non riuscito. Controlla internet e riprova"
+            "Cerca una nuova versione", "L'app controlla anche da sola", "Controllo in corso", "Hai la versione più recente", "Controllo non riuscito. Controlla internet e riprova",
+            "Per tutta l'app", "Carattere", "Icona dell'app", "Cambia quando esci dall'app. Se sparisce dalla schermata principale, aggiungila di nuovo", "Sistema"
         },
         { // kk
             "ИӘ", "МҮМКІН", "ЖОҚ", "Қолшатыр ал", "Қар жауады, қолшатыр ал",
@@ -516,7 +530,8 @@ final class Text {
             "Жаңарту сәтсіз аяқталды. Интернетті тексеріп, қайта көр.", "Қайта көру", "Ретін өзгерту үшін сүйре",
             "Фондар", "Фонсыз", "Табиғат", "Қала", "Терезе", "Толқындар",
             "Барлық орынға бір тақырып", "Өшірсең, әр орынның өз көрінісі болады", "Баптаулар", "Қолданба туралы", "Нұсқа: %s",
-            "Жаңа нұсқаны тексеру", "Қолданба өзі де тексереді", "Тексерілуде", "Сенде ең соңғы нұсқа", "Тексеру мүмкін болмады. Интернетті тексеріп, қайта көр"
+            "Жаңа нұсқаны тексеру", "Қолданба өзі де тексереді", "Тексерілуде", "Сенде ең соңғы нұсқа", "Тексеру мүмкін болмады. Интернетті тексеріп, қайта көр",
+            "Бүкіл қолданба үшін", "Қаріп", "Қолданба белгішесі", "Қолданбадан шыққанда өзгереді. Белгіше басты экраннан жоғалса, оны қайта қос", "Жүйелік"
         }
     };
 
