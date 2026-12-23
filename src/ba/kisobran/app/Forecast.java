@@ -148,7 +148,7 @@ public final class Forecast {
 
     String title(String lang) {
         if (blizzard()) return Text.get(lang, Text.K.BLIZZARD).toUpperCase(Locale.ROOT);
-        return Text.get(lang, answer == YES ? Text.K.YES : answer == MAYBE ? Text.K.MAYBE : Text.K.NO);
+        return answerText(lang);
     }
 
     String subtitle(String lang) {
@@ -165,6 +165,14 @@ public final class Forecast {
     private String temperature(String lang) {
         long lo = Math.round(minTemp), hi = Math.round(maxTemp);
         return lo == hi ? "" + lo : Text.get(lang, Text.K.RANGE, lo, hi);
+    }
+
+    /** Jedan red, za spisak mjesta. */
+    String weather(String lang) { return when(lang).split("\n")[0]; }
+
+    /** DA, MOZDA ili NE, i u mecavi. */
+    String answerText(String lang) {
+        return Text.get(lang, answer == YES ? Text.K.YES : answer == MAYBE ? Text.K.MAYBE : Text.K.NO);
     }
 
     /** Kratko, za obavjestenje. */

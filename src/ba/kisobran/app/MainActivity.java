@@ -15,6 +15,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.location.Address;
@@ -33,6 +34,7 @@ import android.text.InputType;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ImageSpan;
+import android.text.TextUtils;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -43,9 +45,9 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupWindow;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -79,14 +81,17 @@ public class MainActivity extends Activity {
     private ImageView bell, pullIcon;
     private ScrollView scroll;
     private GestureDetector swipes;
-    private boolean onTabs;
     /** Povlacenje nadolje za osvjezavanje. */
     private boolean canPull, pulling;
     private float pullX, pullY, pulled;
-    private LinearLayout root, tabs, content;
-    private HorizontalScrollView tabScroll;
+    private LinearLayout root, content, dots, menuRows;
+    /** Izabrano mjesto na vrhu; dodir otvara spisak svih mjesta. */
+    private TextView current;
+    private PopupWindow menu;
+    /** Zahtjev uz koji je vec pokrenuto ucitavanje ostalih mjesta. */
+    private int prefetched = -1;
     private ImageView icon;
-    private TextView title, subtitle, details, place, source;
+    private TextView title, subtitle, details, source;
     private JSONArray places = new JSONArray();
     /** Izabrani tab: -1 je trenutna lokacija, inace indeks u places. */
     private int selected = -1;
@@ -106,7 +111,7 @@ public class MainActivity extends Activity {
         if (icons < 0 || icons >= ICONS.length) icons = 0;
         loadPlaces();
         buildUi();
-        drawTabs();
+        drawHeader();
         Reminder.schedule(this, false);
     }
 
@@ -122,6 +127,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (menu != null) menu.dismiss();
         request++;
         stopLocation();
         ui.removeCallbacksAndMessages(null);
@@ -141,7 +147,7 @@ public class MainActivity extends Activity {
         }
         busy = true;
         // Boja ostaje ista dok ne stigne odgovor, da ekran ne treperi.
-        show(shownMood, R.drawable.ic_loading, "…", tr(Text.K.CHECKING), "", "");
+        show(shownMood, R.drawable.ic_loading, "…", tr(Text.K.CHECKING), "");
         if (selected >= 0) {
             JSONObject o = places.optJSONObject(selected);
             load(id, o.optDouble("lat"), o.optDouble("lon"), o.optString("name"));
@@ -166,7 +172,7 @@ public class MainActivity extends Activity {
 
     private void needCity() {
         busy = false;
-        show(CALM, R.drawable.ic_place, tr(Text.K.WHERE), tr(Text.K.NO_LOCATION), "", "");
+        show(CALM, R.drawable.ic_place, tr(Text.K.WHERE), tr(Text.K.NO_LOCATION), "");
         prefetch(request);
     }
 
@@ -248,7 +254,7 @@ public class MainActivity extends Activity {
                         @Override public void run() {
                             busy = false;
                             loadedAt = 0;
-                            show(CALM, R.drawable.ic_offline, tr(Text.K.UNKNOWN), errorText(e), "", "");
+                            show(CALM, R.drawable.ic_offline, tr(Text.K.UNKNOWN), errorText(e), "");
                         }
                     });
                 }
@@ -258,7 +264,7 @@ public class MainActivity extends Activity {
 
     // ---- Vec ucitane prognoze, da prebacivanje izmedju mjesta bude trenutno ----
 
-    private static final String HERE = "here";
+    private static final String HERE = "here", LAST = "last";
     /** Koristi se samo na glavnoj niti. */
     private final Map<String, Loaded> loaded = new HashMap<>();
 
@@ -278,6 +284,15 @@ public class MainActivity extends Activity {
         boolean fresh() { return System.currentTimeMillis() - at <= FRESH_MS; }
     }
 
+    /** Zadnja lokacija telefona, ista koju koriste obavjestenja; null ako je nema. */
+    private JSONObject lastLocation() {
+        try {
+            return new JSONObject(prefs.getString("lastLocation", ""));
+        } catch (JSONException e) {
+            return null;
+        }
+    }
+
     private static String key(double lat, double lon) { return lat + "/" + lon; }
 
     private String cacheKey(int index) {
@@ -290,29 +305,35 @@ public class MainActivity extends Activity {
         Forecast f = l.forecast;
         loadedAt = l.at;
         Reminder.seen(this, l.lat, l.lon, f.answer);
-        show(f.answer, icon(f), f.title(lang), f.subtitle(lang), f.details(lang),
-                l.where.isEmpty() ? tr(Text.K.YOUR_LOCATION) : l.where);
+        show(f.answer, icon(f), f.title(lang), f.subtitle(lang), f.details(lang));
+        drawHeader();
         if (f.blizzard()) title.setTextSize(36); // duza rijec od DA i NE
         source.setText(tr(Text.K.SOURCE, f.source));
     }
 
     /** U pozadini ucita ostala mjesta; greske se zanemaruju, ucitace se kad se otvore. */
     private void prefetch(final int id) {
+        prefetched = id;
         final List<JSONObject> missing = new ArrayList<>();
         for (int i = 0; i < places.length(); i++) {
             Loaded l = loaded.get(cacheKey(i));
             if (l == null || !l.fresh()) missing.add(places.optJSONObject(i));
         }
+        final JSONObject last = loaded.get(HERE) == null ? lastLocation() : null;
+        if (last != null) missing.add(last);
         if (missing.isEmpty()) return;
         new Thread(new Runnable() {
             @Override public void run() {
-                for (JSONObject o : missing) {
+                for (final JSONObject o : missing) {
                     if (id != request) return; // korisnik je vec presao na drugo mjesto
                     final double lat = o.optDouble("lat"), lon = o.optDouble("lon");
                     try {
                         final Loaded l = new Loaded(forecast(lat, lon), o.optString("name"), lat, lon);
                         ui.post(new Runnable() {
-                            @Override public void run() { loaded.put(key(lat, lon), l); }
+                            @Override public void run() {
+                                loaded.put(o == last ? LAST : key(lat, lon), l);
+                                if (menu != null) drawHeader();
+                            }
                         });
                     } catch (Exception e) {
                         return;
@@ -569,7 +590,7 @@ public class MainActivity extends Activity {
         selected = index;
         askedPermission = false;
         savePlaces();
-        drawTabs();
+        drawHeader();
         start();
     }
 
@@ -630,12 +651,6 @@ public class MainActivity extends Activity {
     }
 
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
-        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
-            int[] at = new int[2];
-            tabScroll.getLocationInWindow(at);
-            // Red s tabovima ima svoje povlacenje.
-            onTabs = e.getY() >= at[1] && e.getY() < at[1] + tabScroll.getHeight();
-        }
         if (pull(e)) return true;
         // Poslije povlacenja ponisti dodir, da se dugme ispod prsta ne klikne.
         if (swipes.onTouchEvent(e)) e.setAction(MotionEvent.ACTION_CANCEL);
@@ -671,61 +686,174 @@ public class MainActivity extends Activity {
                         } else {
                             if (index < selected) selected--;
                             savePlaces();
-                            drawTabs();
+                            drawHeader();
                         }
                     }
                 })
                 .setNegativeButton(tr(Text.K.CANCEL), null).show();
     }
 
-    private void drawTabs() {
+    /** Ime izabranog mjesta i tackice za povlacenje; ako je spisak otvoren, osvjezi i njega. */
+    private void drawHeader() {
         updateBell();
-        tabs.removeAllViews();
+        String name = placeName(selected);
+        current.setText(selected < 0 ? withIcon(R.drawable.ic_place, name, current) : name);
+        arrow(menu != null);
+        dots.removeAllViews();
+        int n = places.length();
+        dots.setVisibility(n == 0 || n > 14 ? View.INVISIBLE : View.VISIBLE);
+        for (int i = -1; i < n; i++) {
+            View dot = new View(this);
+            dot.setBackground(rounded(i == selected ? Color.WHITE : 0x66FFFFFF, 3));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(i == selected ? 16 : 6), dp(6));
+            lp.leftMargin = lp.rightMargin = dp(3);
+            dots.addView(dot, lp);
+        }
+        if (menu != null) fillMenu();
+    }
+
+    private void arrow(boolean open) {
+        current.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0,
+                open ? R.drawable.ic_arrow_up : R.drawable.ic_arrow_down, 0);
+    }
+
+    private String placeName(int index) {
+        if (index >= 0) return places.optJSONObject(index).optString("name");
+        Loaded l = known(index);
+        return l == null || l.where.isEmpty() ? tr(Text.K.MY_LOCATION) : l.where;
+    }
+
+    /** Za trenutnu lokaciju, dok se ne odredi, vazi zadnja poznata. */
+    private Loaded known(int index) {
+        Loaded l = loaded.get(cacheKey(index));
+        return l == null && index < 0 ? loaded.get(LAST) : l;
+    }
+
+    // ---- Spisak mjesta ----
+
+    private void openMenu() {
+        if (menu != null) return;
+        menuRows = new LinearLayout(this);
+        menuRows.setOrientation(LinearLayout.VERTICAL);
+        menuRows.setPadding(dp(8), dp(8), dp(8), dp(8));
+        fillMenu();
+        ScrollView list = new ScrollView(this);
+        list.addView(menuRows);
+        GradientDrawable card = gradient(theme, shownMood);
+        card.setCornerRadius(dp(22));
+        card.setStroke(dp(1), 0x40FFFFFF);
+        list.setBackground(card);
+        list.setClipToOutline(true);
+        int width = Math.min(root.getWidth() - dp(32), dp(420));
+        list.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        menu = new PopupWindow(list, width, -2, true);
+        menu.setHeight(Math.min(list.getMeasuredHeight(), menu.getMaxAvailableHeight(current) - dp(24)));
+        menu.setElevation(dp(12));
+        menu.setOutsideTouchable(true);
+        menu.setOnDismissListener(new PopupWindow.OnDismissListener() {
+            @Override public void onDismiss() {
+                menu = null;
+                menuRows = null;
+                root.setForeground(null);
+                arrow(false);
+            }
+        });
+        root.setForeground(new ColorDrawable(0x73000000)); // ostatak ekrana potamni
+        arrow(true);
+        menu.showAsDropDown(current, (current.getWidth() - width) / 2, dp(8), Gravity.LEFT);
+        if (!busy && prefetched != request) prefetch(request);
+    }
+
+    private void fillMenu() {
+        menuRows.removeAllViews();
         for (int i = -1; i < places.length(); i++) {
             final int index = i;
-            final TextView t = tab(i < 0 ? tr(Text.K.MY_LOCATION)
-                    : places.optJSONObject(i).optString("name"),
-                    i == selected);
-            if (i < 0) t.setText(withIcon(R.drawable.ic_place, tr(Text.K.MY_LOCATION), t));
-            t.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { select(index); }
+            Loaded l = known(i);
+            Forecast f = l == null ? null : l.forecast;
+            LinearLayout row = menuRow(f == null ? R.drawable.ic_place : icon(f), f == null ? 24 : 40, placeName(i),
+                    i < 0 ? (placeName(i).equals(tr(Text.K.MY_LOCATION)) ? "" : tr(Text.K.MY_LOCATION))
+                            : f == null ? "" : f.weather(lang), i < 0);
+            if (i == selected) row.setBackground(rounded(0x33FFFFFF, 16));
+            row.setSelected(i == selected);
+            if (f != null && !f.blizzard()) {
+                TextView answer = new TextView(this);
+                answer.setText(f.answerText(lang));
+                answer.setTextSize(13);
+                answer.setTextColor(Color.WHITE);
+                answer.setTypeface(Typeface.DEFAULT_BOLD);
+                answer.setPadding(dp(11), dp(5), dp(11), dp(5));
+                GradientDrawable badge = rounded(Palette.COLORS[theme][f.answer][1], 13);
+                badge.setStroke(dp(1), 0x66FFFFFF);
+                answer.setBackground(badge);
+                row.addView(answer);
+            }
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    menu.dismiss();
+                    if (index != selected) select(index);
+                }
             });
             if (i >= 0) {
-                t.setOnLongClickListener(new View.OnLongClickListener() {
-                    @Override public boolean onLongClick(View v) { askRemove(index); return true; }
-                });
-            }
-            if (i == selected) {
-                tabScroll.post(new Runnable() {
-                    @Override public void run() { tabScroll.smoothScrollTo(t.getLeft() - dp(24), 0); }
+                row.setOnLongClickListener(new View.OnLongClickListener() {
+                    @Override public boolean onLongClick(View v) {
+                        menu.dismiss();
+                        askRemove(index);
+                        return true;
+                    }
                 });
             }
         }
-        TextView add = tab("+", false);
-        add.setContentDescription(tr(Text.K.ADD_PLACE));
-        add.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { chooseCity(); }
-        });
+        View line = new View(this);
+        line.setBackgroundColor(0x33FFFFFF);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
+        lp.topMargin = lp.bottomMargin = dp(6);
+        menuRows.addView(line, lp);
+        menuRow(R.drawable.ic_add, 24, tr(Text.K.ADD_PLACE), "", false)
+                .setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        menu.dismiss();
+                        chooseCity();
+                    }
+                });
     }
 
-    private TextView tab(String label, boolean active) {
-        TextView t = new TextView(this);
-        t.setText(label);
-        t.setTextSize(16);
-        t.setSingleLine(true);
-        t.setTextColor(Color.WHITE);
-        t.setGravity(Gravity.CENTER);
-        t.setMinWidth(dp(48));
-        t.setPadding(dp(16), 0, dp(16), 0);
-        if (active) t.setTypeface(Typeface.DEFAULT_BOLD);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(active ? 0x4D000000 : 0x26FFFFFF);
-        bg.setCornerRadius(dp(24));
-        t.setBackground(bg);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(48));
-        lp.rightMargin = dp(8);
-        tabs.addView(t, lp);
-        return t;
+    private LinearLayout menuRow(int image, int size, String name, String under, boolean pin) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(56));
+        row.setPadding(dp(12), dp(8), dp(12), dp(8));
+        ImageView v = new ImageView(this);
+        v.setImageResource(image);
+        int side = dp(40 - size) / 2;
+        v.setPadding(side, side, side, side);
+        row.addView(v, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.leftMargin = lp.rightMargin = dp(12);
+        row.addView(words, lp);
+        TextView t = text(words, 17, true, 0);
+        t.setText(name);
+        int edge = right() ? Gravity.RIGHT : Gravity.LEFT; // START bi arapski i latinicu poravnao razlicito
+        t.setGravity(edge);
+        if (!under.isEmpty()) {
+            TextView u = text(words, 13, false, 2);
+            u.setText(pin ? withIcon(R.drawable.ic_place, under, u) : under);
+            u.setGravity(edge);
+        }
+        menuRows.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        return row;
+    }
+
+    /** Da li telefon slaze ekran zdesna nalijevo. */
+    private boolean right() { return root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL; }
+
+    private GradientDrawable rounded(int color, int radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(radius));
+        return g;
     }
 
     // ---- Dodavanje grada ----
@@ -750,7 +878,7 @@ public class MainActivity extends Activity {
         final int id = ++request;
         stopLocation();
         busy = true;
-        show(CALM, R.drawable.ic_search, "…", tr(Text.K.SEARCHING, q), "", "");
+        show(CALM, R.drawable.ic_search, "…", tr(Text.K.SEARCHING, q), "");
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
@@ -766,7 +894,7 @@ public class MainActivity extends Activity {
                         @Override public void run() {
                             busy = false;
                             loadedAt = 0;
-                            show(CALM, R.drawable.ic_offline, tr(Text.K.UNKNOWN), errorText(e), "", "");
+                            show(CALM, R.drawable.ic_offline, tr(Text.K.UNKNOWN), errorText(e), "");
                         }
                     });
                 }
@@ -778,10 +906,10 @@ public class MainActivity extends Activity {
         busy = false;
         loadedAt = 0;
         if (r == null || r.length() == 0) {
-            show(CALM, R.drawable.ic_not_found, tr(Text.K.NOT_FOUND), tr(Text.K.NOT_FOUND_LONG), "", "");
+            show(CALM, R.drawable.ic_not_found, tr(Text.K.NOT_FOUND), tr(Text.K.NOT_FOUND_LONG), "");
             return;
         }
-        show(CALM, R.drawable.ic_place, tr(Text.K.WHERE), tr(Text.K.PICK_TO_SEE), "", "");
+        show(CALM, R.drawable.ic_place, tr(Text.K.WHERE), tr(Text.K.PICK_TO_SEE), "");
         String[] names = new String[r.length()];
         for (int i = 0; i < names.length; i++) {
             JSONObject o = r.optJSONObject(i);
@@ -830,7 +958,6 @@ public class MainActivity extends Activity {
         subtitle = text(box, 24, false, 4);
         details = text(box, 17, false, 28);
         details.setLineSpacing(dp(5), 1);
-        place = text(box, 16, false, 20);
         // Povlacenje nije dostupno uz citac ekrana, pa se osvjezava i dodirom na ikonicu.
         icon.setContentDescription(tr(Text.K.REFRESH));
         icon.setOnClickListener(new View.OnClickListener() {
@@ -840,15 +967,34 @@ public class MainActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.addView(box, new ViewGroup.LayoutParams(-1, -2));
 
-        tabs = new LinearLayout(this);
-        tabs.setPadding(dp(16), dp(12), dp(8), dp(8));
-        tabScroll = new HorizontalScrollView(this);
-        tabScroll.setHorizontalScrollBarEnabled(false);
-        tabScroll.addView(tabs);
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setGravity(Gravity.CENTER_HORIZONTAL);
+        header.setPadding(dp(16), dp(12), dp(16), dp(4));
+        current = new TextView(this);
+        current.setTextSize(18);
+        current.setTextColor(Color.WHITE);
+        current.setTypeface(Typeface.DEFAULT_BOLD);
+        current.setSingleLine(true);
+        current.setEllipsize(TextUtils.TruncateAt.END);
+        current.setGravity(Gravity.CENTER);
+        current.setMinHeight(dp(48));
+        current.setPadding(dp(20), 0, dp(16), 0);
+        current.setCompoundDrawablePadding(dp(6));
+        current.setBackground(rounded(0x26FFFFFF, 24));
+        current.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openMenu(); }
+        });
+        header.addView(current, new LinearLayout.LayoutParams(-2, -2));
+        dots = new LinearLayout(this);
+        dots.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // isti redoslijed kao povlacenje
+        LinearLayout.LayoutParams dotsSize = new LinearLayout.LayoutParams(-2, dp(6));
+        dotsSize.topMargin = dp(10);
+        header.addView(dots, dotsSize);
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.addView(tabScroll, new LinearLayout.LayoutParams(-1, -2));
+        root.addView(header, new LinearLayout.LayoutParams(-1, -2));
         FrameLayout middle = new FrameLayout(this);
         middle.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         pullIcon = new ImageView(this);
@@ -888,7 +1034,7 @@ public class MainActivity extends Activity {
         edgeToEdge();
         swipes = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
-                if (a == null || onTabs) return false;
+                if (a == null) return false;
                 float dx = b.getX() - a.getX(), dy = b.getY() - a.getY();
                 if (Math.abs(dx) < dp(64) || Math.abs(dx) < 1.5f * Math.abs(dy)) return false;
                 swipe(dx < 0 ? 1 : -1);
@@ -1135,7 +1281,7 @@ public class MainActivity extends Activity {
         return card;
     }
 
-    private void show(int mood, int i, String t, String s, String d, String p) {
+    private void show(int mood, int i, String t, String s, String d) {
         fadeTo(mood);
         source.setText("");
         icon.setImageResource(i);
@@ -1144,8 +1290,6 @@ public class MainActivity extends Activity {
         subtitle.setText(s);
         details.setText(d);
         details.setVisibility(d.isEmpty() ? View.GONE : View.VISIBLE);
-        place.setText(withIcon(R.drawable.ic_place, p, place));
-        place.setVisibility(p.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private int dp(int v) {
