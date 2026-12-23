@@ -1,5 +1,5 @@
 #!/bin/bash
-# Pravi Kisobran-<verzija>.apk. Treba: javac, aapt, dalvik-exchange, zipalign, apksigner (Ubuntu paketi).
+# Pravi UmmBrella-<verzija>.apk. Treba: javac, aapt, dalvik-exchange, zipalign, apksigner (Ubuntu paketi).
 set -euo pipefail
 cd "$(dirname "$0")"
 JAR="$PWD/android-34.jar" # iz paketa platform-34
@@ -25,5 +25,5 @@ aapt package -f -M AndroidManifest.xml -S res -I $JAR -0 arsc -F build/u.apk
 (cd build && aapt add u.apk classes.dex >/dev/null)
 zipalign -f 4 build/u.apk build/a.apk
 VER=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
-apksigner sign --ks kljuc.jks --ks-pass env:KEY_PASS --out "Kisobran-$VER.apk" build/a.apk
-rm -f "Kisobran-$VER.apk.idsig"
+apksigner sign --ks kljuc.jks --ks-pass env:KEY_PASS --out "UmmBrella-$VER.apk" build/a.apk
+rm -f "UmmBrella-$VER.apk.idsig"

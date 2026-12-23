@@ -16,6 +16,6 @@ sudo apt install default-jdk aapt dalvik-exchange zipalign apksigner curl unzip
 KEY_PASS=your-password ./build.sh
 ```
 
-This runs the tests and writes `Kisobran-<version>.apk`. The signing key `kljuc.jks` is not in the
+This runs the tests and writes `UmmBrella-<version>.apk`. The signing key `kljuc.jks` is not in the
 repository. If it is missing, the script creates a new one, and an APK signed with a different key
 cannot be installed over an existing copy of the app.
