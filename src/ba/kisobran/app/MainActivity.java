@@ -1671,6 +1671,27 @@ public class MainActivity extends Activity {
     /** Mala povrsina: okvir mjesta, postavke i izvor. */
     private Drawable glass(int radius) { return new Glass(behind, dp(radius), dp(100) / 100f, 0x33FFFFFF, 0x14FFFFFF); }
 
+    /** Svaki od tri dijela moze i bez okvira; mjesto i velicina ostaju isti. */
+    private void frames() {
+        boolean place = prefs.getBoolean("glassPlace", true), tools = prefs.getBoolean("glassTools", true),
+                from = prefs.getBoolean("glassSource", true);
+        current.setBackground(place ? glass(24) : null);
+        corner.setBackground(tools ? glass(24) : null);
+        source.setBackground(from ? glass(14) : null);
+        corner.bare(!tools);
+        current.setShadowLayer(place ? 0 : dp(5), 0, place ? 0 : dp(1), 0x99000000);
+        source.setShadowLayer(from ? 0 : dp(3), 0, 0, 0xE6000000);
+    }
+
+    private void frameSwitch(LinearLayout body, int image, Text.K name, final String pref) {
+        toggle(body, image, tr(name), "", prefs.getBoolean(pref, true), new Toggled() {
+            @Override public void set(boolean on) {
+                prefs.edit().putBoolean(pref, on).apply();
+                frames();
+            }
+        });
+    }
+
     /** Prozor: isto staklo, obojeno tamnijom bojom teme da se tekst dobro cita. */
     private Drawable card() {
         int[] c = Palette.COLORS[theme][shownMood];
@@ -2553,9 +2574,7 @@ public class MainActivity extends Activity {
         root.setBackground(picture);
         behind = new Glass.Source(root, picture);
         scene.glass(behind);
-        current.setBackground(glass(24));
-        corner.setBackground(glass(24));
-        source.setBackground(glass(14));
+        frames();
         guess.setBackground(glass(22));
         for (View v : new View[]{current, corner, source, guess}) v.setElevation(dp(3));
         readable();
@@ -2566,7 +2585,7 @@ public class MainActivity extends Activity {
 
     /** Ikonica za novu verziju je uvijek vidljiva, ostale otkriva dugme s tri crte. */
     private View buildCorner() {
-        corner = new LinearLayout(this);
+        corner = new Tools(this);
         corner.setOrientation(LinearLayout.VERTICAL);
         corner.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         newVersion = cornerIcon(corner, R.drawable.ic_update, Text.K.DOWNLOAD);
@@ -2748,7 +2767,7 @@ public class MainActivity extends Activity {
 
     private int theme, icons, sceneStyle, shownMood = CALM;
     private Scene scene;
-    private LinearLayout corner;
+    private Tools corner;
     /** Boje koje su trenutno na ekranu, i usred prelaza. */
     private int[] painted;
     private GradientDrawable background;
@@ -2899,6 +2918,11 @@ public class MainActivity extends Activity {
                 });
         body.addView(list, new LinearLayout.LayoutParams(-1, -2));
         fillThemes(list);
+        heading(body, Text.K.GLASS);
+        frameSwitch(body, R.drawable.ic_place, Text.K.PLACE_NAME, "glassPlace");
+        frameSwitch(body, R.drawable.ic_settings, Text.K.SETTINGS, "glassTools");
+        frameSwitch(body, R.drawable.ic_info, Text.K.SOURCE_NAME, "glassSource");
+        if (font != 0) letters(body);
     }
 
     private void fillThemes(final LinearLayout list) {

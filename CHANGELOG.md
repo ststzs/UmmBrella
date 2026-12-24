@@ -5,6 +5,7 @@
 ### New
 
 - Pull down to refresh and the character turns with your finger. It keeps spinning until the new forecast arrives
+- Turn off the liquid glass frame separately for the place name, the settings button and the forecast source, at the bottom of the theme menu
 
 ## 3.0
 
