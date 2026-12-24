@@ -306,12 +306,25 @@ public class MainActivity extends Activity {
     private void poke() {
         final Loaded l = loaded.get(cacheKey(selected));
         AccessibilityManager reader = getSystemService(AccessibilityManager.class);
+        if (talking != null || speech.on()) {
+            icon.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            answer();
+            return;
+        }
         if (busy || loadedAt == 0 || l == null || (reader != null && reader.isTouchExplorationEnabled())) {
             refresh();
             return;
         }
         if (sliding != null) return;
         icon.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        long now = SystemClock.uptimeMillis();
+        taps = now - tappedAt <= Facts.TAP_MS ? taps + 1 : 1;
+        tappedAt = now;
+        if (taps == Facts.TAPS) {
+            taps = 0;
+            tell(l.forecast);
+            return;
+        }
         if (!ValueAnimator.areAnimatorsEnabled()) return;
         stopMotion();
         final Face.Kind kind = kind(l.forecast);
@@ -336,6 +349,151 @@ public class MainActivity extends Activity {
         });
         motion = a;
         a.start();
+    }
+
+    // ---- Zanimljivosti: treci dodir, pa lik progovori ----
+
+    private Speech speech;
+    private TimeAnimator talking;
+    private Face talkFace;
+    private int taps;
+    private long tappedAt;
+    /** Poslije ove recenice odmah ide sljedeca. */
+    private boolean another;
+    private String[] facts;
+    private float mouth, mouthSpeed, sway, talked, hop;
+    /** Koliko se lik sklonio tekstu, od 0 do 1. */
+    private float lift;
+    /** Koliko se uz to spusti cijeli sadrzaj na malom ekranu, u pikselima. */
+    private float shift, shiftNow;
+    private final Runnable hushLater = new Runnable() {
+        @Override public void run() { quiet(); }
+    };
+
+    private void tell(Forecast f) {
+        stopMotion();
+        scroll.scrollTo(0, 0);
+        mouth = mouthSpeed = sway = talked = lift = shiftNow = hop = 0;
+        another = false;
+        talkFace = icons == 0 ? hatted(new Face(kind(f), true)) : null;
+        if (talkFace != null) icon.setImageDrawable(talkFace.rest());
+        if (!say()) return;
+        if (!ValueAnimator.areAnimatorsEnabled()) return;
+        talking = new TimeAnimator();
+        talking.setTimeListener(new TimeAnimator.TimeListener() {
+            @Override public void onTimeUpdate(TimeAnimator a, long total, long delta) {
+                if (talking == a) talk(Math.min(0.1f, delta / 1000f));
+            }
+        });
+        talking.start();
+    }
+
+    /** Dodir dok govori: prvo dovrsi recenicu, pa tek onda sljedeca. */
+    private void answer() {
+        hop = 0;
+        if (talking == null) say();
+        else if (speech.writing()) speech.finish();
+        else if (speech.on()) {
+            another = true;
+            speech.leave();
+        }
+    }
+
+    /** Sljedeca zanimljivost, smjestena izmedju vrha i lika. */
+    private boolean say() {
+        String fact = nextFact();
+        if (fact == null) return false;
+        int top = content.getTop() + icon.getTop() + dp(26); // lik se spusti i smanji
+        int height = speech.say(fact, font(false), sceneStyle != Scene.NONE,
+                Math.min(scroll.getWidth() - dp(40), dp(340)), top + dp(32));
+        shift = Math.max(0, height + dp(4) - top);
+        speech.bottom = top + shift;
+        if (ValueAnimator.areAnimatorsEnabled()) return true;
+        speech.finish();
+        speech.step(1);
+        lift = 1;
+        shiftNow = shift;
+        makeRoom();
+        ui.removeCallbacks(hushLater);
+        ui.postDelayed(hushLater, (long) (speech.reading() * 1000));
+        return true;
+    }
+
+    /** Svih sto dodje na red prije nego sto se neka ponovi, i poslije ponovnog otvaranja. */
+    private String nextFact() {
+        if (facts == null) {
+            List<String> all = new ArrayList<>();
+            try (java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(
+                    getAssets().open("facts/" + lang + ".txt"), "UTF-8"))) {
+                for (String s; (s = in.readLine()) != null; ) if (!s.isEmpty()) all.add(s);
+            } catch (IOException ignored) { }
+            facts = all.toArray(new String[0]);
+        }
+        if (facts.length != Facts.COUNT) return null;
+        long seed = prefs.getLong("factSeed", 0);
+        int at = prefs.getInt("factAt", 0);
+        if (seed == 0) seed = System.currentTimeMillis();
+        if (at >= Facts.COUNT) {
+            seed = Facts.reseed(seed);
+            at = 0;
+        }
+        prefs.edit().putLong("factSeed", seed).putInt("factAt", at + 1).apply();
+        return facts[Facts.order(seed)[at]];
+    }
+
+    private void talk(float seconds) {
+        if (occupied()) speech.leave();
+        if (speech.on() && !speech.step(seconds)) {
+            speech.clear();
+            if (another) say();
+            another = false;
+        }
+        float want = speech.open();
+        for (float left = seconds; left > 0; left -= 0.004f) { // opruga, malim koracima da ostane mirna
+            float dt = Math.min(left, 0.004f);
+            mouthSpeed += (1500 * (want - mouth) - 62 * mouthSpeed) * dt;
+            mouth = Face.clamp(mouth + mouthSpeed * dt);
+        }
+        boolean here = speech.on() && (another || speech.faded() < 0.75f);
+        lift += ((here ? 1 : 0) - lift) * Math.min(1, seconds * 7);
+        sway += ((speech.writing() ? 1 : 0) - sway) * Math.min(1, seconds * 6);
+        shiftNow += (shift - shiftNow) * Math.min(1, seconds * 7);
+        talked += seconds;
+        hop += seconds;
+        if (!speech.on() && lift < 0.01f) {
+            quiet();
+            return;
+        }
+        if (talkFace != null) talkFace.speak(mouth, talked);
+        makeRoom();
+    }
+
+    private void makeRoom() {
+        float jump = 0.13f * (float) (Math.exp(-7 * hop) * Math.sin(22 * hop)), size = 1 - 0.14f * lift;
+        icon.setScaleX(size * (1 + jump));
+        icon.setScaleY(size * (1 - jump + (talkFace != null ? 0.018f : 0.07f) * mouth)); // bez lica govori cijela ikonica
+        icon.setTranslationY(dp(19) * lift);
+        icon.setRotation(2 * sway * (float) Math.sin(5.2f * talked));
+        content.setTranslationY(shiftNow * lift);
+    }
+
+    /** Prekid u bilo kom trenutku; ikonica ostaje sa zatvorenim ustima. */
+    private void stopTalk() {
+        if (talking == null && !speech.on()) return;
+        TimeAnimator a = talking;
+        talking = null;
+        if (a != null) a.cancel();
+        ui.removeCallbacks(hushLater);
+        if (talkFace != null) talkFace.speak(0, 0);
+        speech.hush();
+        content.setTranslationY(0);
+    }
+
+    private void quiet() {
+        if (talking == null && !speech.on()) return;
+        stopMotion();
+        Loaded l = shown();
+        if (l != null) still(icon, l.forecast, icons);
     }
 
     private static Face.Kind kind(Forecast f) {
@@ -401,6 +559,7 @@ public class MainActivity extends Activity {
     }
 
     private void stopMotion() {
+        stopTalk();
         ValueAnimator a = motion;
         motion = null;
         if (a != null) a.cancel();
@@ -510,6 +669,7 @@ public class MainActivity extends Activity {
         if (sliding != null) {
             drift.grab(neighbor(-1), neighbor(1));
         } else {
+            if (talking == null) lift = 0; // inace se vrati na svoju velicinu usput
             stopMotion();
             drift = new Drift();
             drift.grab(neighbor(-1), neighbor(1)); // prije start(), koji odmah salje prvi kadar
@@ -576,6 +736,12 @@ public class MainActivity extends Activity {
         if (next != beside) fillBeside(next);
         float now = SystemClock.uptimeMillis() % 100000 / 1000f;
         carry(icon, mainFace, mainKind, icons == 0, drift.main, drift.at, now, title, subtitle, details, hoursPill, sharePill);
+        if (lift > 0.01f) {
+            lift -= lift * Math.min(1, seconds * 9);
+            icon.setScaleX(icon.getScaleX() * (1 - 0.14f * lift));
+            icon.setScaleY(icon.getScaleY() * (1 - 0.14f * lift));
+            icon.setTranslationY(icon.getTranslationY() + dp(19) * lift);
+        }
         if (besideScroll.getVisibility() == View.VISIBLE) {
             carry(besideIcon, besideFace, besideKind, besideFaces, drift.other, drift.beside(), now,
                     besideTitle, besideSubtitle, besideDetails);
@@ -628,6 +794,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onStop() {
         stopSlide();
+        quiet();
         scene.run(false);
         behind.stop();
         // Tek kad aplikacija nije na ekranu, jer neki telefoni tada osvjeze pocetni ekran.
@@ -1652,6 +1819,7 @@ public class MainActivity extends Activity {
         panelStatus.setText(tr(Text.K.VERSION, Updater.installed(this)));
         panelStatus.setVisibility(View.VISIBLE);
         final Runnable[] open = {
+                null,
                 new Runnable() { @Override public void run() { chooseTheme(); } },
                 new Runnable() { @Override public void run() { chooseTheme(2); } },
                 new Runnable() { @Override public void run() { chooseLanguage(); } },
@@ -1662,10 +1830,11 @@ public class MainActivity extends Activity {
                 new Runnable() { @Override public void run() { notificationMenu(); } },
                 new Runnable() { @Override public void run() { chooseTheme(2); } },
                 new Runnable() { @Override public void run() { report("bug", ""); } }};
-        int[] images = {R.drawable.ic_theme, R.drawable.ic_settings, R.drawable.ic_language, R.drawable.ic_walk, R.drawable.ic_clock, GALE[icons], R.drawable.ic_evening,
+        int[] images = {ICONS[icons][Forecast.YES], R.drawable.ic_theme, R.drawable.ic_settings, R.drawable.ic_language, R.drawable.ic_walk, R.drawable.ic_clock, GALE[icons], R.drawable.ic_evening,
                 R.drawable.ic_char_yes, R.drawable.ic_star, R.drawable.ic_report};
         String dot = " · ";
-        String[][] words = {{tr(Text.K.THEME), tr(Text.K.SCENES) + dot + tr(Text.K.ICONS) + dot + tr(Text.K.FINE_TUNE)},
+        String[][] words = {{tr(Text.K.FACTS), tr(Text.K.FACTS_INFO)},
+                {tr(Text.K.THEME), tr(Text.K.SCENES) + dot + tr(Text.K.ICONS) + dot + tr(Text.K.FINE_TUNE)},
                 {tr(Text.K.GLASS), tr(Text.K.PLACE_NAME) + dot + tr(Text.K.SETTINGS) + dot + tr(Text.K.SOURCE_NAME)},
                 {tr(Text.K.LANGUAGE), tr(Text.K.PHONE_LANGUAGE)},
                 {tr(Text.K.OUT), tr(Text.K.OUT_INFO)},
@@ -1673,10 +1842,10 @@ public class MainActivity extends Activity {
                 {tr(Text.K.RAINCOAT), tr(Text.K.TOO_WINDY)},
                 {tr(Text.K.EVENING), tr(Text.K.EVENING_INFO)}, {tr(Text.K.FORGET), tr(Text.K.FORGET_INFO)},
                 {tr(Text.K.FESTIVE), tr(Text.K.FESTIVE_INFO)}, {tr(Text.K.REPORT), tr(Text.K.REPORT_INFO)}};
-        for (int i = 0; i < (seen < 30 ? words.length : 3); i++) { // prva tri su novija od 3.0
+        for (int i = 0; i < (seen < 30 ? words.length : 4); i++) { // prva cetiri su novija od 3.0
             final Runnable r = open[i];
             LinearLayout row = panelRow(body, images[i], words[i][0], words[i][1]);
-            if (r == null || (i == 4 && shown() == null)) continue;
+            if (r == null || (i == 5 && shown() == null)) continue;
             row.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (panel != null) panel.dismiss();
@@ -1978,7 +2147,11 @@ public class MainActivity extends Activity {
                 if (Math.abs(dx) > slop && Math.abs(dx) >= Math.abs(dy) || dy < -slop) canPull = false;
                 if (!canPull || dy <= slop) return false;
                 pulling = true;
-                if (sliding == null) stopMotion(); // dolazak ne smije vuci na svoju stranu
+                if (sliding == null) { // dolazak ne smije vuci na svoju stranu
+                    stopMotion();
+                    Loaded l = shown();
+                    if (l != null) still(icon, l.forecast, icons); // da izraz ne ostane na pola
+                }
                 MotionEvent cancel = MotionEvent.obtain(e);
                 cancel.setAction(MotionEvent.ACTION_CANCEL);
                 super.dispatchTouchEvent(cancel);
@@ -2559,6 +2732,12 @@ public class MainActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(box, new ViewGroup.LayoutParams(-1, -2));
+        scroll.setOnScrollChangeListener(new View.OnScrollChangeListener() {
+            @Override public void onScrollChange(View v, int x, int y, int oldX, int oldY) {
+                if (y > dp(4)) quiet(); // tekst ne ide za likom
+            }
+        });
+        speech = new Speech(this);
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
@@ -2598,6 +2777,7 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         at.topMargin = dp(16);
         middle.addView(pullIcon, at);
+        middle.addView(speech, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout under = new LinearLayout(this);
         under.setOrientation(LinearLayout.VERTICAL);
         under.addView(middle, new LinearLayout.LayoutParams(-1, 0, 1));

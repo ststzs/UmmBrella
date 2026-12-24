@@ -49,6 +49,47 @@ final class Face extends Drawable {
         return this;
     }
 
+    /** Dok govori: otvorenost usta od 0 do 1, i treptanje. */
+    private float mouth, lids = 1;
+
+    /** Mirna ikonica koja izgovara; sa 0 i otvorenim ocima ista je kao rest(). */
+    void speak(float open, float seconds) {
+        mouth = open;
+        lids = seconds % 3.4f > 3.2f ? 0 : 1;
+        blow(new Drift.Lean(), 0, 0);
+    }
+
+    /** Usta od starog osmijeha (ili ljutog luka) do otvorenih; grow je koliko se donja usna spusti. */
+    private void mouth(float width, float x0, float y0, float x1, float y1, float x2, float y2, float grow) {
+        if (mouth < 0.03f) {
+            curve(width, x0, y0, x1, y1, x2, y2);
+            return;
+        }
+        float in = 2 * mouth, upper = y1 < y0 ? y1 : mix(y1, y0 + 1, clamp(1.8f * mouth));
+        path.reset();
+        path.moveTo(x0 + in, y0);
+        path.quadTo(x1, upper, x2 - in, y2);
+        path.quadTo(x1, y1 + grow * mouth, x0 + in, y0);
+        path.close();
+        lips(width, x1, (y0 + y1 + grow * mouth) / 2, (x2 - x0) / 2);
+    }
+
+    private void lips(float width, float x, float y, float half) {
+        fill(DARK);
+        c.drawPath(path, paint);
+        if (mouth > 0.3f) { // jezik
+            c.save();
+            c.clipPath(path);
+            alpha = clamp(3 * (mouth - 0.3f));
+            fill(0xFFFF7A7A);
+            oval(x, y + 3, 0.62f * half, 4.5f);
+            alpha = 1;
+            c.restore();
+        }
+        stroke(width, DARK);
+        c.drawPath(path, paint);
+    }
+
     static final float POKE = 1.2f;
 
     /** Dodir: oblak se zagolica, kisobran se nasmije dok se vrti, a sunce namigne. */
@@ -257,8 +298,8 @@ final class Face extends Drawable {
             alpha = 1;
         }
         float x = 8 * bend, y = 72 + 2 * flip, r = 5.5f + 2.2f * clamp(1.2f * a - 0.3f);
-        eye(82 + x, y, laugh > 0.5f ? 0 : 1, r);
-        eye(118 + x, y, laugh > 0.5f ? 0 : 1, r);
+        eye(82 + x, y, laugh > 0.5f ? 0 : lids, r);
+        eye(118 + x, y, laugh > 0.5f ? 0 : lids, r);
         alpha = 0.65f;
         fill(0xFFFF7A7A);
         oval(68 + 0.7f * x, y + 10, 7, 4.5f);
@@ -267,9 +308,13 @@ final class Face extends Drawable {
         if (laugh < 0.5f && (a > 0.42f || (gale && flip > 0.5f))) {
             fill(DARK);
             float w = 4.5f + 2 * a, tall = (3 + 5 * a) * (1 - 0.25f * flip);
-            oval(100 + x, y + 15, gale ? Math.max(5, w) : w, gale ? Math.max(5, tall) : tall);
+            if (gale) { // vec otvorena usta: govor ih siri i skuplja
+                w = Math.max(5, w) + 2 * mouth;
+                tall = Math.max(5, tall) + 4 * mouth;
+            }
+            oval(100 + x, y + 15, w, tall);
         } else {
-            curve(5, 91 - 3 * laugh + x, y + 10, 100 + x, y + 20 + 7 * laugh, 109 + 3 * laugh + x, y + 10);
+            mouth(5, 91 - 3 * laugh + x, y + 10, 100 + x, y + 20 + 7 * laugh, 109 + 3 * laugh + x, y + 10, 17);
         }
         if (!gale) hat(100, 44 - 60 * flip, 40 * flip, 0.72f, 1 - flip); // jak vjetar je odnese
         c.restore();
@@ -295,8 +340,8 @@ final class Face extends Drawable {
         c.translate(-100, -146);
         puff();
         float x = 13 * bend, r = 5.5f + 1.6f * a, up = 7 * clamp(1.6f * a);
-        eye(82 + x, 102, laugh > 0.5f ? 0 : 1, r);
-        eye(120 + x, 102, laugh > 0.5f ? 0 : 1, r);
+        eye(82 + x, 102, laugh > 0.5f ? 0 : lids, r);
+        eye(120 + x, 102, laugh > 0.5f ? 0 : lids, r);
         if (angry && laugh < 0.5f) {
             stroke(5, DARK);
             c.drawLine(74 + x, 90, 90 + x, 94, paint);
@@ -311,7 +356,15 @@ final class Face extends Drawable {
             fill(DARK);
             oval(103 + x, 122, 7 + 2 * a, 5 + 5 * a);
         } else if (angry) {
-            curve(5, 94 + x, 122, 101 + x, 115, 108 + x, 122);
+            mouth(5, 94 + x, 122, 101 + x, 115, 108 + x, 122, 26);
+        } else if (mouth > 0.03f) { // talasasta usta se ispravljaju dok se otvaraju
+            path.reset();
+            path.moveTo(92, mix(122, 120, mouth));
+            path.quadTo(99, mix(116, 117, mouth), 105, mix(121, 118, mouth));
+            path.quadTo(111, mix(126, 117, mouth), 118, mix(119, 120, mouth));
+            path.quadTo(105, 120 + 26 * mouth, 92, mix(122, 120, mouth));
+            path.close();
+            lips(5, 105, 122 + 13 * mouth, 13);
         } else {
             float shiver = 2.2f * a * (float) Math.sin(t * 34);
             path.reset();
@@ -348,7 +401,7 @@ final class Face extends Drawable {
             eye(78 + x, mix(94, 81, low), 1, 5.5f);
             eye(122 + x, mix(94, 81, low), 1, 5.5f);
         }
-        curve(5, 82 + x, 122 + 7 * low, 100 + x, 140 + 3 * low, 118 + x, 122 + 7 * low);
+        mouth(5, 82 + x, 122 + 7 * low, 100 + x, 140 + 3 * low, 118 + x, 122 + 7 * low, 17);
         c.save();
         c.translate(-9 * bend, 15 * low);
         c.rotate(11.5f * bend, 100, 86);

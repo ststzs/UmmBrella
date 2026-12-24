@@ -4,9 +4,14 @@
 
 ### New
 
+- **Fun facts**: tap the character three times and it tells you something about umbrellas. There are 100 facts in all 14 languages, and none repeats until you have seen them all
 - A tidier theme menu: a live preview of all three answers on top, and three tabs for backgrounds, icons and details
 - The app starts in your phone's language, or in English if it doesn't have it, and asks once so you can pick another
 - Share the forecast in your language or in English
+
+### Fixed
+
+- Pulling down while the character was moving could leave it with a half-finished expression
 
 ## 3.1
 

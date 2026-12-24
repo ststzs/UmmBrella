@@ -30,7 +30,8 @@ final class Text {
         OUT, OUT_INFO, OUT_PICK, WEEKENDS, WEEKENDS_INFO, OUT_ONLY, OTHERWISE, HOURS, TODAY, TOMORROW, BEST_TIME, ALL_DRY, NEVER_DRY, NOT_TOMORROW,
         RAINCOAT, TOO_WINDY, FORGET, FORGET_INFO, FORGET_TEXT, EVENING, EVENING_INFO, TOMORROW_AT, UV, FESTIVE, FESTIVE_INFO, SHARE,
         GUESS, RIGHT, WRONG, ACCURACY, ALL_PLACES, REPORT, REPORT_INFO, REPORT_HINT, SENT_WITH, WITH_PLACE, SEND, SENDING, SENT, SEND_FAILED, WHATS_NEW,
-        GLASS, PLACE_NAME, SOURCE_NAME, FINE_TUNE, PHONE_LANGUAGE
+        GLASS, PLACE_NAME, SOURCE_NAME, FINE_TUNE, PHONE_LANGUAGE,
+        FACTS, FACTS_INFO
     }
 
     static final String DEFAULT = "en";
@@ -141,7 +142,8 @@ final class Text {
             "Thank you, your report was sent",
             "Not sent. Check your internet and try again",
             "What's new",
-            "Liquid glass frame", "Place name", "Forecast source", "Details", "Phone language"
+            "Liquid glass frame", "Place name", "Forecast source", "Details", "Phone language",
+            "Fun facts", "Tap the character three times and it tells you something about umbrellas"
         },
         { // sr
             "DA", "MOŽDA", "NE", "Ponesi kišobran", "Pada snijeg, ponesi kišobran",
@@ -219,7 +221,8 @@ final class Text {
             "Hvala, prijava je poslana",
             "Nije poslano. Provjeri internet pa pokušaj ponovo",
             "Šta je novo",
-            "Liquid glass okvir", "Naziv mjesta", "Izvor prognoze", "Detalji", "Jezik telefona"
+            "Liquid glass okvir", "Naziv mjesta", "Izvor prognoze", "Detalji", "Jezik telefona",
+            "Zanimljivosti", "Dodirni lika tri puta i ispričaće ti nešto o kišobranima"
         },
         { // ro
             "DA", "POATE", "NU", "Ia umbrela", "Va ninge, ia umbrela",
@@ -297,7 +300,8 @@ final class Text {
             "Mulțumesc, raportul a fost trimis",
             "Netrimis. Verifică internetul și încearcă din nou",
             "Ce e nou",
-            "Cadru liquid glass", "Numele locului", "Sursa prognozei", "Detalii", "Limba telefonului"
+            "Cadru liquid glass", "Numele locului", "Sursa prognozei", "Detalii", "Limba telefonului",
+            "Curiozități", "Atinge personajul de trei ori și îți spune ceva despre umbrele"
         },
         { // zh
             "要", "可能", "不用", "带上雨伞", "会下雪，带上雨伞",
@@ -375,7 +379,8 @@ final class Text {
             "谢谢，报告已发送",
             "未能发送。请检查网络后重试",
             "新功能",
-            "液态玻璃边框", "地点名称", "预报来源", "细节", "手机语言"
+            "液态玻璃边框", "地点名称", "预报来源", "细节", "手机语言",
+            "趣味小知识", "点三下小角色，它会给你讲讲雨伞的趣事"
         },
         { // zh-TW
             "要", "也許", "不用", "帶把傘", "會下雪，帶把傘",
@@ -453,7 +458,8 @@ final class Text {
             "謝謝，回報已傳送",
             "未能傳送。請檢查網路後再試一次",
             "新功能",
-            "液態玻璃邊框", "地點名稱", "預報來源", "細節", "手機語言"
+            "液態玻璃邊框", "地點名稱", "預報來源", "細節", "手機語言",
+            "趣味小知識", "點三下小角色，它會跟你說說雨傘的趣事"
         },
         { // hi
             "हाँ", "शायद", "नहीं", "छाता ले जाएँ", "बर्फ़ गिरेगी, छाता ले जाएँ",
@@ -531,7 +537,8 @@ final class Text {
             "धन्यवाद, आपकी रिपोर्ट भेज दी गई",
             "नहीं भेजा गया। इंटरनेट जाँचें और फिर कोशिश करें",
             "नया क्या है",
-            "लिक्विड ग्लास फ़्रेम", "जगह का नाम", "पूर्वानुमान का स्रोत", "विवरण", "फ़ोन की भाषा"
+            "लिक्विड ग्लास फ़्रेम", "जगह का नाम", "पूर्वानुमान का स्रोत", "विवरण", "फ़ोन की भाषा",
+            "मज़ेदार बातें", "पात्र को तीन बार छुओ और वह छातों के बारे में कुछ बताएगा"
         },
         { // es
             "SÍ", "QUIZÁS", "NO", "Lleva paraguas", "Va a nevar, lleva paraguas",
@@ -609,7 +616,8 @@ final class Text {
             "Gracias, tu mensaje se ha enviado",
             "No se ha enviado. Revisa tu conexión a internet e inténtalo de nuevo",
             "Novedades",
-            "Marco liquid glass", "Nombre del lugar", "Fuente del pronóstico", "Detalles", "Idioma del teléfono"
+            "Marco liquid glass", "Nombre del lugar", "Fuente del pronóstico", "Detalles", "Idioma del teléfono",
+            "Curiosidades", "Toca el personaje tres veces y te contará algo sobre paraguas"
         },
         { // ar
             "نعم", "ربما", "لا", "خذ مظلة", "ستتساقط الثلوج، خذ مظلة",
@@ -687,7 +695,8 @@ final class Text {
             "شكرًا، تم إرسال بلاغك",
             "لم يتم الإرسال. تحقق من الإنترنت وحاول مرة أخرى",
             "ما الجديد",
-            "إطار الزجاج السائل", "اسم المكان", "مصدر التوقعات", "التفاصيل", "لغة الهاتف"
+            "إطار الزجاج السائل", "اسم المكان", "مصدر التوقعات", "التفاصيل", "لغة الهاتف",
+            "معلومات طريفة", "المس الشخصية ثلاث مرات لتخبرك شيئًا عن المظلات"
         },
         { // fr
             "OUI", "PEUT-ÊTRE", "NON", "Prends un parapluie", "Il va neiger, prends un parapluie",
@@ -765,7 +774,8 @@ final class Text {
             "Merci, ton message est envoyé",
             "Non envoyé. Vérifie ta connexion internet et réessaie",
             "Nouveautés",
-            "Cadre liquid glass", "Nom du lieu", "Source des prévisions", "Détails", "Langue du téléphone"
+            "Cadre liquid glass", "Nom du lieu", "Source des prévisions", "Détails", "Langue du téléphone",
+            "Le savais-tu ?", "Touche le personnage trois fois et il te parlera des parapluies"
         },
         { // pt
             "SIM", "TALVEZ", "NÃO", "Leve um guarda-chuva", "Vai nevar, leve um guarda-chuva",
@@ -843,7 +853,8 @@ final class Text {
             "Obrigado, seu relato foi enviado",
             "Não enviado. Verifique a internet e tente de novo",
             "Novidades",
-            "Moldura liquid glass", "Nome do local", "Fonte da previsão", "Detalhes", "Idioma do celular"
+            "Moldura liquid glass", "Nome do local", "Fonte da previsão", "Detalhes", "Idioma do celular",
+            "Curiosidades", "Toque no personagem três vezes e ele conta algo sobre guarda-chuvas"
         },
         { // ru
             "ДА", "ВОЗМОЖНО", "НЕТ", "Возьми зонт", "Будет снег, возьми зонт",
@@ -921,7 +932,8 @@ final class Text {
             "Спасибо, сообщение отправлено",
             "Не отправлено. Проверь интернет и попробуй снова",
             "Что нового",
-            "Рамка «жидкое стекло»", "Название места", "Источник прогноза", "Детали", "Язык телефона"
+            "Рамка «жидкое стекло»", "Название места", "Источник прогноза", "Детали", "Язык телефона",
+            "Интересные факты", "Коснись персонажа три раза, и он расскажет что-нибудь о зонтах"
         },
         { // de
             "JA", "VIELLEICHT", "NEIN", "Nimm einen Regenschirm mit", "Es schneit, nimm einen Schirm mit",
@@ -999,7 +1011,8 @@ final class Text {
             "Danke, deine Meldung wurde gesendet",
             "Nicht gesendet. Prüfe dein Internet und versuche es erneut",
             "Was ist neu",
-            "Liquid-Glass-Rahmen", "Ortsname", "Quelle der Vorhersage", "Details", "Sprache des Telefons"
+            "Liquid-Glass-Rahmen", "Ortsname", "Quelle der Vorhersage", "Details", "Sprache des Telefons",
+            "Wusstest du?", "Tippe die Figur dreimal an und sie erzählt dir etwas über Schirme"
         },
         { // it
             "SÌ", "FORSE", "NO", "Prendi l'ombrello", "Nevicherà, prendi l'ombrello",
@@ -1077,7 +1090,8 @@ final class Text {
             "Grazie, la segnalazione è stata inviata",
             "Non inviato. Controlla la connessione a internet e riprova",
             "Novità",
-            "Cornice liquid glass", "Nome del luogo", "Fonte delle previsioni", "Dettagli", "Lingua del telefono"
+            "Cornice liquid glass", "Nome del luogo", "Fonte delle previsioni", "Dettagli", "Lingua del telefono",
+            "Curiosità", "Tocca il personaggio tre volte e ti racconta qualcosa sugli ombrelli"
         },
         { // kk
             "ИӘ", "МҮМКІН", "ЖОҚ", "Қолшатыр ал", "Қар жауады, қолшатыр ал",
@@ -1155,7 +1169,8 @@ final class Text {
             "Рақмет, хабарың жіберілді",
             "Жіберілмеді. Интернетті тексеріп, қайталап көр",
             "Не жаңа",
-            "Сұйық шыны жиегі", "Орын атауы", "Болжам көзі", "Егжей", "Телефон тілі"
+            "Сұйық шыны жиегі", "Орын атауы", "Болжам көзі", "Егжей", "Телефон тілі",
+            "Қызықты деректер", "Кейіпкерді үш рет түрт, ол қолшатыр туралы бірдеңе айтады"
         }
     };
 
