@@ -424,6 +424,7 @@ public class Reminder extends BroadcastReceiver {
         final int attempt = intent.getIntExtra("attempt", 1);
         if (!test) {
             if (!enabled(c)) return;
+            prefs(c).edit().putLong("ranAt", System.currentTimeMillis()).apply(); // za panel za testiranje
             if (extra != null) extras(c);
             else if (watch) scheduleWatch(c);
             else schedule(c, false); // sutrasnji termin prvo, da se lanac ne prekine

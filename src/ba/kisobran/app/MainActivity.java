@@ -322,7 +322,7 @@ public class MainActivity extends Activity {
     private ValueAnimator motion;
 
     private boolean festive() {
-        return prefs.getBoolean("festive", true) && Daily.festive(System.currentTimeMillis(), TimeZone.getDefault());
+        return party || prefs.getBoolean("festive", true) && Daily.festive(System.currentTimeMillis(), TimeZone.getDefault());
     }
 
     private Face hatted(Face f) {
@@ -862,6 +862,7 @@ public class MainActivity extends Activity {
             return;
         }
         busy = true;
+        if (known != null && known.test) loaded.remove(cacheKey(selected));
         // Boja ostaje ista dok ne stigne odgovor, da ekran ne treperi.
         show(shownMood, R.drawable.ic_loading, "…", tr(Text.K.CHECKING), "");
         if (selected >= 0) {
@@ -990,6 +991,8 @@ public class MainActivity extends Activity {
         final String where;
         final double lat, lon;
         final long at;
+        /** Izmisljena prognoza iz panela za testiranje; ne smije u widget, obavjestenja ni pogodjene odgovore. */
+        boolean test;
 
         Loaded(Forecast forecast, String where, double lat, double lon) {
             this(forecast, where, lat, lon, System.currentTimeMillis());
@@ -1026,15 +1029,20 @@ public class MainActivity extends Activity {
     private void render(Loaded l) {
         Forecast f = l.forecast;
         loadedAt = l.at;
-        Reminder.seen(this, l.lat, l.lon, f);
+        if (!l.test) Reminder.seen(this, l.lat, l.lon, f);
         scene.weather(f);
         show(f.answer, icon(f, icons), f.title(lang), f.subtitle(lang), f.details(lang));
         still(icon, f, icons);
         more.setVisibility(View.VISIBLE);
-        ask(l);
+        if (l.test) guess.setVisibility(View.GONE);
+        else ask(l);
         drawHeader();
         if (f.longTitle()) title.setTextSize(36);
-        source.setText(tr(Text.K.SOURCE, f.source));
+        source.setText(l.test ? "TEST" : tr(Text.K.SOURCE, f.source));
+        source.setOnClickListener(!l.test ? null : new View.OnClickListener() {
+            @Override public void onClick(View v) { tester(); }
+        });
+        source.setClickable(l.test);
         source.setVisibility(View.VISIBLE);
         play(f);
         ui.post(new Runnable() {
@@ -1599,8 +1607,9 @@ public class MainActivity extends Activity {
             Loaded l = e.getValue();
             if (l.forecast.hours == null || !l.fresh()) continue;
             Loaded fresh = new Loaded(l.forecast.again(now / 1000, o), l.where, l.lat, l.lon, l.at);
+            fresh.test = l.test;
             e.setValue(fresh);
-            Widget.know(this, l.lat, l.lon, fresh.forecast);
+            if (!l.test) Widget.know(this, l.lat, l.lon, fresh.forecast);
         }
         if (Widget.ids(this).length > 0) {
             Widget.drawAll(this);
@@ -1766,7 +1775,7 @@ public class MainActivity extends Activity {
                 + Build.MANUFACTURER + " " + Build.MODEL + ", " + lang;
         if (l == null) return s;
         return s + ", " + placeName(selected) + String.format(Locale.ROOT, " (%.2f, %.2f), ", l.lat, l.lon)
-                + l.forecast.title("en") + " " + l.forecast.save();
+                + l.forecast.title("en") + " " + l.forecast.save() + (l.test ? " TEST" : "");
     }
 
     // ---- Podijeli ----
@@ -2978,6 +2987,16 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(84), dp(84));
         lp.gravity = Gravity.CENTER_HORIZONTAL;
         body.addView(logo, lp);
+        logo.setOnClickListener(new View.OnClickListener() {
+            private int count;
+
+            @Override public void onClick(View v) {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                if (++count < 7) return;
+                prefs.edit().putBoolean("tester", true).apply();
+                tester();
+            }
+        });
         text(body, 22, true, 8).setText(getString(R.string.app_name));
         text(body, 16, false, 2).setText(tr(Text.K.VERSION, Updater.installed(this)));
         LinearLayout row = panelRow(body, R.drawable.ic_refresh, tr(Text.K.CHECK_NEW), " ");
@@ -2999,6 +3018,163 @@ public class MainActivity extends Activity {
         panelRow(body, R.drawable.ic_star, tr(Text.K.WHATS_NEW), "").setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { showNews(0); }
         });
+        if (prefs.getBoolean("tester", false)) testRow(body, R.drawable.ic_settings, "Panel za testiranje", "Test panel", "", "",
+                new Runnable() { @Override public void run() { tester(); } });
+    }
+
+    // ---- Skriveni panel za testiranje: sedam dodira na logo u prozoru sa informacijama ----
+
+    /** Praznicni izgled van praznika; samo dok je aplikacija otvorena. */
+    private boolean party;
+
+    /** Panel je za testere, pa je samo na srpskom i engleskom. */
+    private String two(String sr, String en) { return lang.equals("sr") ? sr : en; }
+
+    private LinearLayout testRow(LinearLayout body, int image, String sr, String en, String infoSr, String infoEn, final Runnable r) {
+        LinearLayout row = panelRow(body, image, two(sr, en), two(infoSr, infoEn));
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { r.run(); }
+        });
+        return row;
+    }
+
+    private void part(LinearLayout body, String sr, String en) {
+        TextView t = text(body, 14, true, 8);
+        t.setText(two(sr, en));
+        t.setTextColor(SOFT);
+        t.setGravity(edge());
+        t.setPadding(dp(8), 0, dp(8), dp(8));
+    }
+
+    private void tester() {
+        final LinearLayout body = openPanel(R.drawable.ic_settings, Text.K.SETTINGS, true, null);
+        ((TextView) ((LinearLayout) panelStatus.getParent()).getChildAt(0)).setText(two("Panel za testiranje", "Test panel"));
+        panelStatus.setText(two("Ništa odavde ne mijenja pravu prognozu", "Nothing here changes the real forecast"));
+        panelStatus.setVisibility(View.VISIBLE);
+        part(body, "Vrijeme na ekranu", "Weather on screen");
+        long now = System.currentTimeMillis() / 1000, offset = TimeZone.getDefault().getOffset(now * 1000) / 1000;
+        View[] cards = new View[Sample.NAMES.length];
+        for (int i = 0; i < cards.length; i++) {
+            final Forecast f = Sample.weather(i, now, offset);
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setPadding(dp(4), dp(10), dp(4), dp(8));
+            card.setBackground(touch(0x1FFFFFFF, 16));
+            ImageView v = new ImageView(this);
+            v.setImageResource(icon(f, icons));
+            card.addView(v, new LinearLayout.LayoutParams(dp(40), dp(40)));
+            TextView t = text(card, 12, false, 4);
+            t.setText(tr(Sample.NAMES[i]));
+            card.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View b) { pretend(f); }
+            });
+            cards[i] = card;
+        }
+        grid(body, cards, 3);
+        testRow(body, R.drawable.ic_refresh, "Vrati pravu prognozu", "Back to the real forecast",
+                "Može i povlačenjem nadolje", "Pulling down does it too", new Runnable() {
+            @Override public void run() {
+                panel.dismiss();
+                refresh();
+            }
+        });
+
+        part(body, "Obavještenja", "Notifications");
+        String[] sr = {"Jutro", "Nagla promjena", "Veče prije", "Ne zaboravi", "Više mjesta", "Jak vjetar"};
+        String[] en = {"Morning", "Sudden change", "Evening before", "Don't forget", "Several places", "Strong wind"};
+        int[] images = {R.drawable.ic_bell, R.drawable.ic_bolt, R.drawable.ic_evening, R.drawable.ic_char_yes,
+                R.drawable.ic_place, GALE[icons]};
+        View[] notes = new View[sr.length];
+        for (int i = 0; i < notes.length; i++) {
+            final int which = i;
+            LinearLayout holder = new LinearLayout(this);
+            holder.setOrientation(LinearLayout.VERTICAL);
+            testRow(holder, images[i], sr[i], en[i], "", "", new Runnable() {
+                @Override public void run() {
+                    if (Reminder.allowed(MainActivity.this)) Reminder.sample(MainActivity.this, which);
+                    else notificationMenu(); // vodi na dozvolu
+                }
+            });
+            notes[i] = holder;
+        }
+        for (View v : notes) body.addView(v);
+
+        part(body, "Ostalo", "Other");
+        toggle(body, R.drawable.ic_star, two("Praznični izgled", "Holiday look"),
+                two("Lampice i kapa odmah, dok ne zatvoriš aplikaciju", "Lights and a hat now, until you close the app"), party, new Toggled() {
+            @Override public void set(boolean on) {
+                party = on;
+                scene.lights = festive();
+                scene.invalidateSelf();
+                redraw();
+            }
+        });
+        testRow(body, R.drawable.ic_info, "Zanimljivost", "Fun fact", "Bez tri dodira na lik", "Without three taps on the character", new Runnable() {
+            @Override public void run() {
+                panel.dismiss();
+                ui.post(new Runnable() { // lik cuti dok je prozor otvoren
+                    @Override public void run() {
+                        Loaded l = shown();
+                        if (l != null && talking == null && !speech.on()) tell(l.forecast);
+                    }
+                });
+            }
+        });
+        testRow(body, R.drawable.ic_language, "Prvo pokretanje", "First start", "Prozor za izbor jezika", "The language window", new Runnable() {
+            @Override public void run() { chooseLanguage(true); }
+        });
+
+        part(body, "Stanje telefona", "Phone status");
+        final String state = phoneState();
+        TextView t = text(body, 13, false, 0);
+        t.setText(state);
+        t.setGravity(edge());
+        t.setPadding(dp(14), dp(12), dp(14), dp(12));
+        t.setBackground(rounded(0x1FFFFFFF, 18));
+        ((LinearLayout.LayoutParams) t.getLayoutParams()).bottomMargin = dp(8);
+        testRow(body, R.drawable.ic_share, "Kopiraj stanje", "Copy status", "Bez tvojih mjesta", "Without your places", new Runnable() {
+            @Override public void run() {
+                getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("UmmBrella", state));
+                android.widget.Toast.makeText(MainActivity.this, two("Kopirano", "Copied"), android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+        testRow(body, R.drawable.ic_arrow_up, "Sakrij panel", "Hide panel", "Sedam dodira na logo ga vraća", "Seven taps on the logo bring it back", new Runnable() {
+            @Override public void run() {
+                prefs.edit().remove("tester").apply();
+                panel.dismiss();
+            }
+        });
+        if (font != 0) letters(body);
+    }
+
+    /** Izmisljeno vrijeme samo na ekranu, za izabrano mjesto; radi i bez interneta. */
+    private void pretend(Forecast f) {
+        if (panel != null) panel.dismiss();
+        request++;
+        stopLocation();
+        busy = false;
+        if (speech.on() || talking != null) quiet();
+        Loaded old = loaded.get(cacheKey(selected));
+        Loaded l = new Loaded(f, old == null ? "" : old.where, old == null ? 0 : old.lat, old == null ? 0 : old.lon);
+        l.test = true;
+        loaded.put(cacheKey(selected), l);
+        move = FULL;
+        render(l);
+    }
+
+    private String phoneState() {
+        long ran = prefs.getLong("ranAt", 0);
+        String yes = two("da", "yes"), no = two("ne", "no");
+        return reportData(null)
+                + "\n" + two("Obavještenja uključena: ", "Notifications on: ") + (Reminder.enabled(this) ? yes : no)
+                + "\n" + two("Telefon ih dozvoljava: ", "Allowed by the phone: ") + (Reminder.allowed(this) ? yes : no)
+                + "\n" + two("Rad u pozadini bez ograničenja: ", "Unrestricted in the background: ")
+                + (getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()) ? yes : no)
+                + "\n" + two("Zadnja provjera u pozadini: ", "Last check in the background: ") + (ran == 0 ? "–"
+                : new java.text.SimpleDateFormat("dd.MM. HH:mm", Locale.ROOT).format(new java.util.Date(ran)))
+                + "\n" + two("Animacije: ", "Animations: ") + (ValueAnimator.areAnimatorsEnabled() ? yes : no)
+                + "\n" + two("Widgeta: ", "Widgets: ") + Widget.ids(this).length;
     }
 
     private void updateBell() {
