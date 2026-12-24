@@ -32,15 +32,20 @@ public class Reminder extends BroadcastReceiver {
         return c.getSharedPreferences("p", Context.MODE_PRIVATE);
     }
 
-    /** Nova instalacija je na engleskom; ko je vec koristio aplikaciju ostaje na srpskom. */
+    /** Nova instalacija prati jezik telefona; ko je vec koristio aplikaciju ostaje na srpskom. */
     static String lang(Context c) {
         SharedPreferences p = prefs(c);
         String l = p.getString("lang", null);
         if (l == null) {
-            l = p.getAll().isEmpty() ? Text.DEFAULT : "sr";
-            p.edit().putString("lang", l).apply();
+            boolean first = p.getAll().isEmpty();
+            l = first ? Text.AUTO : "sr";
+            p.edit().putString("lang", l).putBoolean("pickLanguage", first).apply();
         }
-        return l;
+        return l.equals(Text.AUTO) ? phoneLanguage() : l;
+    }
+
+    static String phoneLanguage() {
+        return Text.match(android.content.res.Resources.getSystem().getConfiguration().getLocales().toLanguageTags().split(","));
     }
 
     private static String tr(Context c, Text.K key, Object... args) { return Text.get(lang(c), key, args); }

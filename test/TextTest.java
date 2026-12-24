@@ -5,6 +5,14 @@ public class TextTest {
         int n = Text.K.values().length;
         if (Text.ALL.length != Text.CODES.length || Text.NAMES.length != Text.CODES.length ) throw new AssertionError("jezici");
         for (int i = 0; i < Text.CODES.length; i++) if (Text.flag(i).length() != 4) throw new AssertionError("zastavica");
+        String[][] phones = {{"en", "nl-NL"}, {"sr", "bs-BA"}, {"sr", "hr-HR", "en-US"}, {"sr", "sr-Latn-RS"}, {"de", "nl-NL", "de-DE"},
+                {"zh", "zh-Hans-CN"}, {"zh", "zh-CN"}, {"zh-TW", "zh-Hant-HK"}, {"zh-TW", "zh-TW"}, {"zh", "zh-Hans-HK"}, {"pt", "pt-PT"},
+                {"kk", "kk-KZ"}, {"en", ""}, {"en", "en-GB", "sr-RS"}, {"it", "it"}};
+        for (String[] p : phones) {
+            String got = Text.match(java.util.Arrays.copyOfRange(p, 1, p.length));
+            if (!got.equals(p[0])) throw new AssertionError(java.util.Arrays.toString(p) + " " + got);
+        }
+        System.out.println("ok  jezik telefona");
         for (int l = 0; l < Text.CODES.length; l++) {
             if (Text.ALL[l].length != n) throw new AssertionError(Text.CODES[l] + " " + Text.ALL[l].length + " != " + n);
             for (int k = 0; k < n; k++) {

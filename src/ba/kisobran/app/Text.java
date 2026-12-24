@@ -30,7 +30,7 @@ final class Text {
         OUT, OUT_INFO, OUT_PICK, WEEKENDS, WEEKENDS_INFO, OUT_ONLY, OTHERWISE, HOURS, TODAY, TOMORROW, BEST_TIME, ALL_DRY, NEVER_DRY, NOT_TOMORROW,
         RAINCOAT, TOO_WINDY, FORGET, FORGET_INFO, FORGET_TEXT, EVENING, EVENING_INFO, TOMORROW_AT, UV, FESTIVE, FESTIVE_INFO, SHARE,
         GUESS, RIGHT, WRONG, ACCURACY, ALL_PLACES, REPORT, REPORT_INFO, REPORT_HINT, SENT_WITH, WITH_PLACE, SEND, SENDING, SENT, SEND_FAILED, WHATS_NEW,
-        GLASS, PLACE_NAME, SOURCE_NAME
+        GLASS, PLACE_NAME, SOURCE_NAME, FINE_TUNE, PHONE_LANGUAGE
     }
 
     static final String DEFAULT = "en";
@@ -45,6 +45,23 @@ final class Text {
         StringBuilder s = new StringBuilder();
         for (char c : COUNTRIES[i].toCharArray()) s.appendCodePoint(0x1F1E6 + c - 'A');
         return s.toString();
+    }
+
+    /** U postavkama: prati jezik telefona. */
+    static final String AUTO = "auto";
+
+    /** Prvi jezik sa spiska telefona koji aplikacija ima, inace engleski. Primjer oznake: zh-Hant-TW. */
+    static String match(String... tags) {
+        for (String tag : tags) {
+            String t = tag.replace('_', '-'), l = t.split("-")[0];
+            if (l.equals("bs") || l.equals("hr") || l.equals("sh") || l.equals("cnr")) return "sr"; // razumiju se
+            if (l.equals("zh")) {
+                boolean old = t.contains("Hant") || !t.contains("Hans") && t.matches(".*-(TW|HK|MO)\\b.*");
+                return old ? "zh-TW" : "zh";
+            }
+            for (String c : CODES) if (c.equals(l)) return c;
+        }
+        return DEFAULT;
     }
 
     static final String[][] ALL = {
@@ -124,7 +141,7 @@ final class Text {
             "Thank you, your report was sent",
             "Not sent. Check your internet and try again",
             "What's new",
-            "Liquid glass frame", "Place name", "Forecast source"
+            "Liquid glass frame", "Place name", "Forecast source", "Details", "Phone language"
         },
         { // sr
             "DA", "MOŽDA", "NE", "Ponesi kišobran", "Pada snijeg, ponesi kišobran",
@@ -202,7 +219,7 @@ final class Text {
             "Hvala, prijava je poslana",
             "Nije poslano. Provjeri internet pa pokušaj ponovo",
             "Šta je novo",
-            "Liquid glass okvir", "Naziv mjesta", "Izvor prognoze"
+            "Liquid glass okvir", "Naziv mjesta", "Izvor prognoze", "Detalji", "Jezik telefona"
         },
         { // ro
             "DA", "POATE", "NU", "Ia umbrela", "Va ninge, ia umbrela",
@@ -280,7 +297,7 @@ final class Text {
             "Mulțumesc, raportul a fost trimis",
             "Netrimis. Verifică internetul și încearcă din nou",
             "Ce e nou",
-            "Cadru liquid glass", "Numele locului", "Sursa prognozei"
+            "Cadru liquid glass", "Numele locului", "Sursa prognozei", "Detalii", "Limba telefonului"
         },
         { // zh
             "要", "可能", "不用", "带上雨伞", "会下雪，带上雨伞",
@@ -358,7 +375,7 @@ final class Text {
             "谢谢，报告已发送",
             "未能发送。请检查网络后重试",
             "新功能",
-            "液态玻璃边框", "地点名称", "预报来源"
+            "液态玻璃边框", "地点名称", "预报来源", "细节", "手机语言"
         },
         { // zh-TW
             "要", "也許", "不用", "帶把傘", "會下雪，帶把傘",
@@ -436,7 +453,7 @@ final class Text {
             "謝謝，回報已傳送",
             "未能傳送。請檢查網路後再試一次",
             "新功能",
-            "液態玻璃邊框", "地點名稱", "預報來源"
+            "液態玻璃邊框", "地點名稱", "預報來源", "細節", "手機語言"
         },
         { // hi
             "हाँ", "शायद", "नहीं", "छाता ले जाएँ", "बर्फ़ गिरेगी, छाता ले जाएँ",
@@ -514,7 +531,7 @@ final class Text {
             "धन्यवाद, आपकी रिपोर्ट भेज दी गई",
             "नहीं भेजा गया। इंटरनेट जाँचें और फिर कोशिश करें",
             "नया क्या है",
-            "लिक्विड ग्लास फ़्रेम", "जगह का नाम", "पूर्वानुमान का स्रोत"
+            "लिक्विड ग्लास फ़्रेम", "जगह का नाम", "पूर्वानुमान का स्रोत", "विवरण", "फ़ोन की भाषा"
         },
         { // es
             "SÍ", "QUIZÁS", "NO", "Lleva paraguas", "Va a nevar, lleva paraguas",
@@ -592,7 +609,7 @@ final class Text {
             "Gracias, tu mensaje se ha enviado",
             "No se ha enviado. Revisa tu conexión a internet e inténtalo de nuevo",
             "Novedades",
-            "Marco liquid glass", "Nombre del lugar", "Fuente del pronóstico"
+            "Marco liquid glass", "Nombre del lugar", "Fuente del pronóstico", "Detalles", "Idioma del teléfono"
         },
         { // ar
             "نعم", "ربما", "لا", "خذ مظلة", "ستتساقط الثلوج، خذ مظلة",
@@ -670,7 +687,7 @@ final class Text {
             "شكرًا، تم إرسال بلاغك",
             "لم يتم الإرسال. تحقق من الإنترنت وحاول مرة أخرى",
             "ما الجديد",
-            "إطار الزجاج السائل", "اسم المكان", "مصدر التوقعات"
+            "إطار الزجاج السائل", "اسم المكان", "مصدر التوقعات", "التفاصيل", "لغة الهاتف"
         },
         { // fr
             "OUI", "PEUT-ÊTRE", "NON", "Prends un parapluie", "Il va neiger, prends un parapluie",
@@ -748,7 +765,7 @@ final class Text {
             "Merci, ton message est envoyé",
             "Non envoyé. Vérifie ta connexion internet et réessaie",
             "Nouveautés",
-            "Cadre liquid glass", "Nom du lieu", "Source des prévisions"
+            "Cadre liquid glass", "Nom du lieu", "Source des prévisions", "Détails", "Langue du téléphone"
         },
         { // pt
             "SIM", "TALVEZ", "NÃO", "Leve um guarda-chuva", "Vai nevar, leve um guarda-chuva",
@@ -826,7 +843,7 @@ final class Text {
             "Obrigado, seu relato foi enviado",
             "Não enviado. Verifique a internet e tente de novo",
             "Novidades",
-            "Moldura liquid glass", "Nome do local", "Fonte da previsão"
+            "Moldura liquid glass", "Nome do local", "Fonte da previsão", "Detalhes", "Idioma do celular"
         },
         { // ru
             "ДА", "ВОЗМОЖНО", "НЕТ", "Возьми зонт", "Будет снег, возьми зонт",
@@ -904,7 +921,7 @@ final class Text {
             "Спасибо, сообщение отправлено",
             "Не отправлено. Проверь интернет и попробуй снова",
             "Что нового",
-            "Рамка «жидкое стекло»", "Название места", "Источник прогноза"
+            "Рамка «жидкое стекло»", "Название места", "Источник прогноза", "Детали", "Язык телефона"
         },
         { // de
             "JA", "VIELLEICHT", "NEIN", "Nimm einen Regenschirm mit", "Es schneit, nimm einen Schirm mit",
@@ -982,7 +999,7 @@ final class Text {
             "Danke, deine Meldung wurde gesendet",
             "Nicht gesendet. Prüfe dein Internet und versuche es erneut",
             "Was ist neu",
-            "Liquid-Glass-Rahmen", "Ortsname", "Quelle der Vorhersage"
+            "Liquid-Glass-Rahmen", "Ortsname", "Quelle der Vorhersage", "Details", "Sprache des Telefons"
         },
         { // it
             "SÌ", "FORSE", "NO", "Prendi l'ombrello", "Nevicherà, prendi l'ombrello",
@@ -1060,7 +1077,7 @@ final class Text {
             "Grazie, la segnalazione è stata inviata",
             "Non inviato. Controlla la connessione a internet e riprova",
             "Novità",
-            "Cornice liquid glass", "Nome del luogo", "Fonte delle previsioni"
+            "Cornice liquid glass", "Nome del luogo", "Fonte delle previsioni", "Dettagli", "Lingua del telefono"
         },
         { // kk
             "ИӘ", "МҮМКІН", "ЖОҚ", "Қолшатыр ал", "Қар жауады, қолшатыр ал",
@@ -1138,7 +1155,7 @@ final class Text {
             "Рақмет, хабарың жіберілді",
             "Жіберілмеді. Интернетті тексеріп, қайталап көр",
             "Не жаңа",
-            "Сұйық шыны жиегі", "Орын атауы", "Болжам көзі"
+            "Сұйық шыны жиегі", "Орын атауы", "Болжам көзі", "Егжей", "Телефон тілі"
         }
     };
 

@@ -180,6 +180,11 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         updateBell();
+        if (!prefs.getBoolean("pickLanguage", false)) begin();
+        else if (panel == null) chooseLanguage(true);
+    }
+
+    private void begin() {
         Loaded shown = loaded.get(cacheKey(selected));
         if (!busy && System.currentTimeMillis() - loadedAt > FRESH_MS) start();
         else if (opened && !busy && shown != null) play(shown.forecast);
@@ -1540,13 +1545,32 @@ public class MainActivity extends Activity {
     // ---- Podijeli ----
 
     private void share() {
+        if (shown() == null) return;
+        if (lang.equals(Text.DEFAULT)) {
+            share(lang);
+            return;
+        }
+        LinearLayout body = openPanel(R.drawable.ic_share, Text.K.SHARE, false, null);
+        for (final String code : new String[]{lang, Text.DEFAULT}) {
+            int i = Text.index(code);
+            flagRow(body, i, Text.NAMES[i], "", false).setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (panel != null) panel.dismiss();
+                    share(code);
+                }
+            });
+        }
+        if (font != 0) letters(body);
+    }
+
+    private void share(String lang) {
         Loaded l = shown();
         if (l == null) return;
         try {
             java.io.File f = Shared.file(this);
             f.getParentFile().mkdirs();
             try (java.io.OutputStream out = new java.io.FileOutputStream(f)) {
-                picture(l).compress(Bitmap.CompressFormat.PNG, 100, out);
+                picture(l, lang).compress(Bitmap.CompressFormat.PNG, 100, out);
             }
         } catch (IOException e) {
             return; // nema mjesta na telefonu
@@ -1557,7 +1581,7 @@ public class MainActivity extends Activity {
         startActivity(Intent.createChooser(send, tr(Text.K.SHARE)));
     }
 
-    private Bitmap picture(Loaded l) {
+    private Bitmap picture(Loaded l, String lang) {
         int w = 1080, h = 1350;
         Forecast f = l.forecast;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -1578,7 +1602,7 @@ public class MainActivity extends Activity {
         d.setBounds(w / 2 - 190, 190, w / 2 + 190, 570);
         d.draw(c);
         float y = 80;
-        y = write(c, placeName(selected), 50, true, y, 1);
+        y = write(c, selected < 0 && l.where.isEmpty() ? Text.get(lang, Text.K.MY_LOCATION) : placeName(selected), 50, true, y, 1);
         y = write(c, f.title(lang), f.longTitle() ? 100 : 150, true, 590, 1);
         y = write(c, f.subtitle(lang), 52, false, y + 4, 2);
         write(c, f.weather(lang), 40, false, y + 14, 1);
@@ -1606,44 +1630,53 @@ public class MainActivity extends Activity {
     // ---- Sta je novo ----
 
     /** Raste kad verzija donese nesto sto vrijedi pokazati. */
-    private static final int NEWS = 30;
+    private static final int NEWS = 32;
 
     /** Jednom poslije azuriranja; nova instalacija nema sta da poredi. */
     private void news() {
         if (prefs.getInt("news", 0) >= NEWS || occupied()) return;
+        int seen = prefs.getInt("news", 0);
         boolean updated = false;
         try {
             PackageInfo p = getPackageManager().getPackageInfo(getPackageName(), 0);
             updated = p.lastUpdateTime > p.firstInstallTime;
         } catch (PackageManager.NameNotFoundException ignored) { }
-        if (updated) showNews();
+        if (updated) showNews(seen);
         else prefs.edit().putInt("news", NEWS).apply();
     }
 
-    private void showNews() {
+    /** seen je zadnja verzija ciji je spisak korisnik vidio. */
+    private void showNews(int seen) {
         LinearLayout body = openPanel(R.drawable.ic_star, Text.K.WHATS_NEW, true, null);
         prefs.edit().putInt("news", NEWS).apply();
         panelStatus.setText(tr(Text.K.VERSION, Updater.installed(this)));
         panelStatus.setVisibility(View.VISIBLE);
         final Runnable[] open = {
+                new Runnable() { @Override public void run() { chooseTheme(); } },
+                new Runnable() { @Override public void run() { chooseTheme(2); } },
+                new Runnable() { @Override public void run() { chooseLanguage(); } },
                 new Runnable() { @Override public void run() { chooseOuting(null); } },
                 new Runnable() { @Override public void run() { openHours(); } },
                 null,
                 new Runnable() { @Override public void run() { notificationMenu(); } },
                 new Runnable() { @Override public void run() { notificationMenu(); } },
-                new Runnable() { @Override public void run() { chooseTheme(); } },
+                new Runnable() { @Override public void run() { chooseTheme(2); } },
                 new Runnable() { @Override public void run() { report("bug", ""); } }};
-        int[] images = {R.drawable.ic_walk, R.drawable.ic_clock, GALE[icons], R.drawable.ic_evening,
+        int[] images = {R.drawable.ic_theme, R.drawable.ic_settings, R.drawable.ic_language, R.drawable.ic_walk, R.drawable.ic_clock, GALE[icons], R.drawable.ic_evening,
                 R.drawable.ic_char_yes, R.drawable.ic_star, R.drawable.ic_report};
-        String[][] words = {{tr(Text.K.OUT), tr(Text.K.OUT_INFO)},
+        String dot = " · ";
+        String[][] words = {{tr(Text.K.THEME), tr(Text.K.SCENES) + dot + tr(Text.K.ICONS) + dot + tr(Text.K.FINE_TUNE)},
+                {tr(Text.K.GLASS), tr(Text.K.PLACE_NAME) + dot + tr(Text.K.SETTINGS) + dot + tr(Text.K.SOURCE_NAME)},
+                {tr(Text.K.LANGUAGE), tr(Text.K.PHONE_LANGUAGE)},
+                {tr(Text.K.OUT), tr(Text.K.OUT_INFO)},
                 {tr(Text.K.HOURS), tr(Text.K.TODAY) + " · " + tr(Text.K.TOMORROW)},
                 {tr(Text.K.RAINCOAT), tr(Text.K.TOO_WINDY)},
                 {tr(Text.K.EVENING), tr(Text.K.EVENING_INFO)}, {tr(Text.K.FORGET), tr(Text.K.FORGET_INFO)},
                 {tr(Text.K.FESTIVE), tr(Text.K.FESTIVE_INFO)}, {tr(Text.K.REPORT), tr(Text.K.REPORT_INFO)}};
-        for (int i = 0; i < words.length; i++) {
+        for (int i = 0; i < (seen < 30 ? words.length : 3); i++) { // prva tri su novija od 3.0
             final Runnable r = open[i];
             LinearLayout row = panelRow(body, images[i], words[i][0], words[i][1]);
-            if (r == null || (i == 1 && shown() == null)) continue;
+            if (r == null || (i == 4 && shown() == null)) continue;
             row.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (panel != null) panel.dismiss();
@@ -2400,47 +2433,23 @@ public class MainActivity extends Activity {
 
     String tr(Text.K key, Object... args) { return Text.get(lang, key, args); }
 
-    private void chooseLanguage() {
-        LinearLayout body = openPanel(R.drawable.ic_language, Text.K.LANGUAGE, false, null);
-        View chosen = null;
-        for (int i = 0; i < Text.CODES.length; i++) {
-            final int index = i;
-            boolean on = i == Text.index(lang);
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(dp(52));
-            row.setPadding(dp(14), dp(6), dp(14), dp(6));
-            TextView flag = new TextView(this);
-            flag.setText(Text.flag(i));
-            flag.setTextSize(24);
-            flag.setTextColor(Color.WHITE);
-            row.addView(flag);
-            LinearLayout words = new LinearLayout(this);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-            lp.leftMargin = lp.rightMargin = dp(14);
-            row.addView(words, lp);
-            TextView name = text(words, 17, on, 0);
-            name.setText(Text.NAMES[i]);
-            name.setGravity(edge());
-            if (on) {
-                ImageView check = new ImageView(this);
-                check.setImageResource(R.drawable.ic_check);
-                row.addView(check, new LinearLayout.LayoutParams(dp(24), dp(24)));
-                chosen = row;
+    private void chooseLanguage() { chooseLanguage(false); }
+
+    /** Prvi put je vec izabran jezik telefona, pa je dovoljno "Gotovo"; prognoza i dozvole cekaju da se zatvori. */
+    private void chooseLanguage(boolean first) {
+        LinearLayout body = openPanel(R.drawable.ic_language, Text.K.LANGUAGE, first, !first ? null : new Runnable() {
+            @Override public void run() {
+                if (isFinishing() || !prefs.contains("pickLanguage")) return;
+                prefs.edit().remove("pickLanguage").apply();
+                begin();
             }
-            row.setSelected(on);
-            row.setBackground(touch(on ? 0x40FFFFFF : 0x14FFFFFF, 16));
-            row.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    panel.dismiss();
-                    if (Text.CODES[index].equals(lang)) return;
-                    prefs.edit().putString("lang", Text.CODES[index]).apply();
-                    recreate();
-                }
-            });
-            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
-            size.bottomMargin = dp(6);
-            body.addView(row, size);
+        });
+        String now = prefs.getString("lang", lang), phone = Reminder.phoneLanguage();
+        View chosen = languageRow(body, Text.index(phone), Text.AUTO, now.equals(Text.AUTO));
+        for (int i = 0; i < Text.CODES.length; i++) {
+            boolean on = Text.CODES[i].equals(now);
+            View row = languageRow(body, i, Text.CODES[i], on);
+            if (on) chosen = row;
         }
         final View show = chosen;
         body.post(new Runnable() { // izabrani jezik moze biti pri dnu spiska
@@ -2448,6 +2457,60 @@ public class MainActivity extends Activity {
                 ((ScrollView) show.getParent().getParent()).scrollTo(0, Math.max(0, show.getTop() - dp(120)));
             }
         });
+    }
+
+    private View languageRow(LinearLayout body, int i, final String code, boolean on) {
+        boolean auto = code.equals(Text.AUTO);
+        View row = flagRow(body, i, auto ? tr(Text.K.PHONE_LANGUAGE) : Text.NAMES[i], auto ? Text.NAMES[i] : "", on);
+        final String real = Text.CODES[i];
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                SharedPreferences.Editor e = prefs.edit().putString("lang", code);
+                boolean same = real.equals(lang);
+                if (!same) e.remove("pickLanguage"); // ostalo nastavlja ekran na novom jeziku
+                e.apply();
+                panel.dismiss();
+                if (!same) recreate();
+            }
+        });
+        return row;
+    }
+
+    private LinearLayout flagRow(LinearLayout body, int i, String title, String info, boolean on) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(52));
+        row.setPadding(dp(14), dp(6), dp(14), dp(6));
+        TextView flag = new TextView(this);
+        flag.setText(Text.flag(i));
+        flag.setTextSize(24);
+        flag.setTextColor(Color.WHITE);
+        row.addView(flag);
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.leftMargin = lp.rightMargin = dp(14);
+        row.addView(words, lp);
+        TextView name = text(words, 17, on, 0);
+        name.setText(title);
+        name.setGravity(edge());
+        if (!info.isEmpty()) {
+            TextView more = text(words, 13, false, 1);
+            more.setText(info);
+            more.setTextColor(SOFT);
+            more.setGravity(edge());
+        }
+        if (on) {
+            ImageView check = new ImageView(this);
+            check.setImageResource(R.drawable.ic_check);
+            row.addView(check, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        }
+        row.setSelected(on);
+        row.setBackground(touch(on ? 0x40FFFFFF : 0x14FFFFFF, 16));
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
+        size.bottomMargin = dp(6);
+        body.addView(row, size);
+        return row;
     }
 
     // ---- Izgled ----
@@ -2692,7 +2755,7 @@ public class MainActivity extends Activity {
             @Override public void onClick(View v) { report("bug", ""); }
         });
         panelRow(body, R.drawable.ic_star, tr(Text.K.WHATS_NEW), "").setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { showNews(); }
+            @Override public void onClick(View v) { showNews(0); }
         });
     }
 
@@ -2893,46 +2956,147 @@ public class MainActivity extends Activity {
     // ---- Teme ----
 
     /** Prozor ostaje otvoren, pa se izbor odmah vidi i iza njega. */
-    private void chooseTheme() {
+    private void chooseTheme() { chooseTheme(0); }
+
+    /** Tri kartice: 0 je pozadina s bojama, 1 ikonice, 2 detalji. Primjer na vrhu ostaje dok se spisak pomjera. */
+    private void chooseTheme(int tab) {
+        themeTab = tab;
         LinearLayout body = openPanel(R.drawable.ic_theme, Text.K.THEME, true, null);
-        final LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        if (places.length() > 0) {
-            toggle(body, R.drawable.ic_place, tr(Text.K.SAME_LOOK), tr(Text.K.SAME_LOOK_INFO), sameLook(), new Toggled() {
-                @Override public void set(boolean on) {
-                    prefs.edit().putBoolean("sameLook", on).apply();
-                    applyLook();
-                    redraw();
+        final LinearLayout list = body;
+        LinearLayout all = (LinearLayout) ((View) body.getParent()).getParent();
+        themeSample = new LinearLayout(this);
+        // Na malom ekranu mora ostati mjesta za izbor.
+        int tall = getResources().getConfiguration().screenHeightDp < 640 ? 84 : 118;
+        all.addView(themeSample, 1, new LinearLayout.LayoutParams(-1, dp(tall)));
+        themeTabs = new LinearLayout(this);
+        LinearLayout.LayoutParams tabsAt = new LinearLayout.LayoutParams(-1, -2);
+        tabsAt.topMargin = dp(10);
+        tabsAt.bottomMargin = dp(8);
+        all.addView(themeTabs, 2, tabsAt);
+        Text.K[] names = {Text.K.SCENES, Text.K.ICONS, Text.K.FINE_TUNE};
+        for (int i = 0; i < names.length; i++) {
+            final int index = i;
+            TextView t = text(themeTabs, 14, true, 0);
+            t.setText(tr(names[i]));
+            t.setPadding(dp(6), dp(11), dp(6), dp(11));
+            oneLine(t);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1);
+            if (i > 0) lp.setMarginStart(dp(6));
+            t.setLayoutParams(lp);
+            t.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (index == themeTab) return;
+                    themeTab = index;
                     fillThemes(list);
+                    ((ScrollView) list.getParent()).scrollTo(0, 0);
                 }
             });
         }
-        toggle(body, R.drawable.ic_star, tr(Text.K.FESTIVE), tr(Text.K.FESTIVE_INFO), prefs.getBoolean("festive", true),
-                new Toggled() {
-                    @Override public void set(boolean on) {
-                        prefs.edit().putBoolean("festive", on).apply();
-                        scene.lights = festive();
-                        scene.invalidateSelf();
-                        redraw();
-                    }
-                });
-        body.addView(list, new LinearLayout.LayoutParams(-1, -2));
         fillThemes(list);
-        heading(body, Text.K.GLASS);
-        frameSwitch(body, R.drawable.ic_place, Text.K.PLACE_NAME, "glassPlace");
-        frameSwitch(body, R.drawable.ic_settings, Text.K.SETTINGS, "glassTools");
-        frameSwitch(body, R.drawable.ic_info, Text.K.SOURCE_NAME, "glassSource");
-        if (font != 0) letters(body);
     }
 
+    private int themeTab;
+    private LinearLayout themeSample, themeTabs;
+
     private void fillThemes(final LinearLayout list) {
-        list.removeAllViews();
-        // Kad svako mjesto ima svoj izgled, pise za koje se bira.
-        panelStatus.setText(sameLook() ? "" : placeName(selected));
+        fillSample();
+        for (int i = 0; i < themeTabs.getChildCount(); i++) {
+            themeTabs.getChildAt(i).setBackground(touch(i == themeTab ? 0x59FFFFFF : 0x1FFFFFFF, 16));
+            themeTabs.getChildAt(i).setSelected(i == themeTab);
+        }
+        // Kad svako mjesto ima svoj izgled, pise za koje se bira; detalji su uvijek zajednicki.
+        panelStatus.setText(sameLook() ? "" : themeTab == 2 ? tr(Text.K.WHOLE_APP) : placeName(selected));
         panelStatus.setVisibility(sameLook() ? View.GONE : View.VISIBLE);
+        list.removeAllViews();
+        if (themeTab == 0) fillBackgrounds(list);
+        else if (themeTab == 1) fillIcons(list);
+        else fillDetails(list);
+    }
+
+    /** Sva tri odgovora onako kako ce izgledati na ekranu. */
+    private void fillSample() {
+        themeSample.removeAllViews();
+        Forecast.State[] weather = {Forecast.State.CLEAR, Forecast.State.DRIZZLE, Forecast.State.RAIN};
+        Face.Kind[] kinds = {Face.Kind.SUN, Face.Kind.MAYBE, Face.Kind.RAIN};
+        for (int mood : new int[]{Forecast.YES, Forecast.MAYBE, Forecast.NO}) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER);
+            Scene small = new Scene(sceneStyle, 0.5f);
+            int[] colors = Palette.COLORS[theme][mood];
+            small.lights = scene.lights;
+            small.walk(-1); // da ne prolazi preko rijeci
+            small.colors(colors[0], colors[1]);
+            small.weather(weather[mood], mood);
+            card.setBackground(new LayerDrawable(new Drawable[]{gradient(theme, mood), small}));
+            round(card, 16);
+            ImageView v = new ImageView(this);
+            if (icons == 0 && festive()) v.setImageDrawable(hatted(new Face(kinds[mood], true)).rest());
+            else v.setImageResource(ICONS[icons][mood]);
+            card.addView(v, new LinearLayout.LayoutParams(-1, 0, 1));
+            TextView t = text(card, 15, true, 2);
+            t.setText(tr(mood == Forecast.YES ? Text.K.YES : mood == Forecast.MAYBE ? Text.K.MAYBE : Text.K.NO));
+            t.setShadowLayer(dp(4), 0, dp(1), 0x99000000);
+            oneLine(t);
+            card.setPadding(dp(6), dp(8), dp(6), dp(6));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+            if (mood != Forecast.YES) lp.setMarginStart(dp(6));
+            themeSample.addView(card, lp);
+        }
+    }
+
+    private void round(View v, final int radius) {
+        v.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View view, Outline o) {
+                o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(radius));
+            }
+        });
+        v.setClipToOutline(true);
+    }
+
+    private void fillBackgrounds(LinearLayout list) {
+        heading(list, Text.K.SCENES);
+        View[] scenes = new View[Scene.ORDER.length];
+        for (int k = 0; k < scenes.length; k++) scenes[k] = sceneCard(list, Scene.ORDER[k]);
+        grid(list, scenes, 3);
+        heading(list, Text.K.COLORS);
+        View[] colors = new View[Palette.ORDER.length];
+        for (int k = 0; k < colors.length; k++) colors[k] = colorCard(list, Palette.ORDER[k]);
+        grid(list, colors, 2);
+        sameSwitch(list);
+    }
+
+    private View colorCard(final LinearLayout list, final int index) {
+        LinearLayout card = option(index == theme);
+        LinearLayout strip = new LinearLayout(this);
+        for (int mood : new int[]{Forecast.YES, Forecast.MAYBE, Forecast.NO}) {
+            View v = new View(this);
+            v.setBackground(gradient(index, mood));
+            strip.addView(v, new LinearLayout.LayoutParams(0, -1, 1));
+        }
+        round(strip, 12);
+        card.addView(strip, new LinearLayout.LayoutParams(-1, dp(52)));
+        TextView name = text(card, 13, index == theme, 6);
+        name.setText(tr(Palette.NAMES[index]));
+        oneLine(name);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (index == theme) return;
+                theme = index;
+                choose("theme", theme);
+                background.setOrientation(gradient(theme, shownMood).getOrientation());
+                fadeColors();
+                if (panel != null) dress(panel);
+                fillThemes(list);
+            }
+        });
+        return card;
+    }
+
+    private void fillIcons(final LinearLayout list) {
         heading(list, Text.K.ICONS);
-        LinearLayout styles = new LinearLayout(this);
-        for (int i = 0; i < ICONS.length; i++) {
+        View[] styles = new View[ICONS.length];
+        for (int i = 0; i < styles.length; i++) {
             final int index = i;
             LinearLayout card = option(i == icons);
             card.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -2954,84 +3118,69 @@ public class MainActivity extends Activity {
                     fillThemes(list);
                 }
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-            if (i > 0) lp.leftMargin = dp(6);
-            styles.addView(card, lp);
+            styles[i] = card;
         }
-        list.addView(styles, new LinearLayout.LayoutParams(-1, -2));
-
-        heading(list, Text.K.SCENES);
-        View[] scenes = new View[Scene.ORDER.length];
-        for (int k = 0; k < scenes.length; k++) scenes[k] = sceneCard(list, Scene.ORDER[k]);
-        grid(list, scenes);
-
-        heading(list, Text.K.COLORS);
-        for (final int i : Palette.ORDER) {
-            final int index = i;
-            LinearLayout item = option(i == theme);
-            TextView name = text(item, 16, i == theme, 0);
-            name.setText(tr(Palette.NAMES[i]));
-            name.setGravity(Gravity.START);
-            LinearLayout row = new LinearLayout(this);
-            row.addView(preview(i, Forecast.YES, Text.K.YES), previewSize(0));
-            row.addView(preview(i, Forecast.MAYBE, Text.K.MAYBE), previewSize(8));
-            row.addView(preview(i, Forecast.NO, Text.K.NO), previewSize(8));
-            LinearLayout.LayoutParams rowSize = new LinearLayout.LayoutParams(-1, -2);
-            rowSize.topMargin = dp(6);
-            item.addView(row, rowSize);
-            item.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    if (index == theme) return;
-                    theme = index;
-                    choose("theme", theme);
-                    background.setOrientation(gradient(theme, shownMood).getOrientation());
-                    fadeColors();
-                    if (panel != null) dress(panel);
-                    fillThemes(list);
-                }
-            });
-            LinearLayout.LayoutParams itemSize = new LinearLayout.LayoutParams(-1, -2);
-            itemSize.bottomMargin = dp(6);
-            list.addView(item, itemSize);
-        }
-
-        if (!sameLook()) { // ispod crte je ono sto se ne bira po mjestima
-            View line = new View(this);
-            line.setBackgroundColor(0x33FFFFFF);
-            LinearLayout.LayoutParams lineSize = new LinearLayout.LayoutParams(-1, dp(1));
-            lineSize.topMargin = lineSize.bottomMargin = dp(12);
-            list.addView(line, lineSize);
-            TextView whole = text(list, 16, true, 0);
-            whole.setText(tr(Text.K.WHOLE_APP));
-            whole.setGravity(Gravity.START);
-        }
-        heading(list, Text.K.FONT);
-        List<View> fonts = new ArrayList<>();
-        for (int k = 0; k < Font.NAMES.length; k++) if (Font.fits(k, lang)) fonts.add(fontCard(list, k));
-        grid(list, fonts.toArray(new View[0]));
+        grid(list, styles, 3);
+        sameSwitch(list);
         heading(list, Text.K.APP_ICON);
         View[] apps = new View[AppIcon.IMAGES.length];
         for (int k = 0; k < apps.length; k++) apps[k] = appIconCard(list, k);
-        grid(list, apps);
+        grid(list, apps, 3);
         TextView hint = text(list, 13, false, 0);
         hint.setText(tr(Text.K.APP_ICON_INFO));
         hint.setTextColor(SOFT);
         hint.setGravity(Gravity.START);
-        hint.setPadding(0, 0, 0, dp(6));
+        hint.setPadding(dp(4), 0, dp(4), dp(6));
     }
 
-    /** Po tri u redu, iste sirine i kad zadnji red nije pun. */
-    private void grid(LinearLayout list, View[] cards) {
+    private void fillDetails(LinearLayout list) {
+        heading(list, Text.K.FONT);
+        List<View> fonts = new ArrayList<>();
+        for (int k = 0; k < Font.NAMES.length; k++) if (Font.fits(k, lang)) fonts.add(fontCard(list, k));
+        grid(list, fonts.toArray(new View[0]), 3);
+        heading(list, Text.K.GLASS);
+        frameSwitch(list, R.drawable.ic_place, Text.K.PLACE_NAME, "glassPlace");
+        frameSwitch(list, R.drawable.ic_settings, Text.K.SETTINGS, "glassTools");
+        frameSwitch(list, R.drawable.ic_info, Text.K.SOURCE_NAME, "glassSource");
+        View holiday = toggle(list, R.drawable.ic_star, tr(Text.K.FESTIVE), tr(Text.K.FESTIVE_INFO), prefs.getBoolean("festive", true),
+                new Toggled() {
+                    @Override public void set(boolean on) {
+                        prefs.edit().putBoolean("festive", on).apply();
+                        scene.lights = festive();
+                        scene.invalidateSelf();
+                        redraw();
+                        fillSample();
+                    }
+                });
+        ((LinearLayout.LayoutParams) holiday.getLayoutParams()).topMargin = dp(14);
+    }
+
+    /** Bez dodanih mjesta nema sta da se razlikuje. */
+    private void sameSwitch(final LinearLayout list) {
+        if (places.length() == 0) return;
+        View row = toggle(list, R.drawable.ic_place, tr(Text.K.SAME_LOOK), tr(Text.K.SAME_LOOK_INFO), sameLook(), new Toggled() {
+            @Override public void set(boolean on) {
+                prefs.edit().putBoolean("sameLook", on).apply();
+                applyLook();
+                redraw();
+                fillThemes(list);
+            }
+        });
+        ((LinearLayout.LayoutParams) row.getLayoutParams()).topMargin = dp(8);
+    }
+
+    /** Po nekoliko u redu, iste sirine i kad zadnji red nije pun. */
+    private void grid(LinearLayout list, View[] cards, int wide) {
         LinearLayout line = null;
-        for (int k = 0; k < (cards.length + 2) / 3 * 3; k++) {
-            if (k % 3 == 0) {
+        for (int k = 0; k < (cards.length + wide - 1) / wide * wide; k++) {
+            if (k % wide == 0) {
                 line = new LinearLayout(this);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
                 lp.bottomMargin = dp(6);
                 list.addView(line, lp);
             }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
-            if (k % 3 > 0) lp.leftMargin = dp(6);
+            if (k % wide > 0) lp.leftMargin = dp(6);
             line.addView(k < cards.length ? cards[k] : new View(this), lp);
         }
     }
@@ -3120,13 +3269,8 @@ public class MainActivity extends Activity {
         small.weather(Forecast.State.RAIN, Forecast.YES);
         View v = new View(this);
         v.setBackground(new LayerDrawable(new Drawable[]{sky, small}));
-        v.setOutlineProvider(new ViewOutlineProvider() {
-            @Override public void getOutline(View view, Outline o) {
-                o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(12));
-            }
-        });
-        v.setClipToOutline(true);
-        card.addView(v, new LinearLayout.LayoutParams(-1, dp(112)));
+        round(v, 12);
+        card.addView(v, new LinearLayout.LayoutParams(-1, dp(88)));
         TextView name = text(card, 13, style == sceneStyle, 6);
         name.setText(tr(Scene.NAMES[style]));
         oneLine(name);
@@ -3144,11 +3288,11 @@ public class MainActivity extends Activity {
     }
 
     private void heading(LinearLayout list, Text.K key) {
-        TextView t = text(list, 14, true, 8);
+        TextView t = text(list, 14, true, list.getChildCount() == 0 ? 4 : 14);
         t.setText(tr(key));
         t.setTextColor(SOFT);
         t.setGravity(Gravity.START);
-        t.setPadding(0, 0, 0, dp(6));
+        t.setPadding(dp(4), 0, dp(4), dp(8));
     }
 
     private LinearLayout option(boolean chosen) {
@@ -3162,29 +3306,6 @@ public class MainActivity extends Activity {
         frame.setCornerRadius(dp(16));
         item.setBackground(frame);
         return item;
-    }
-
-    private LinearLayout.LayoutParams previewSize(int left) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(92), 1);
-        lp.leftMargin = dp(left);
-        return lp;
-    }
-
-    /** Umanjen izgled ekrana za jedan odgovor. */
-    private View preview(int theme, int mood, Text.K answer) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER);
-        GradientDrawable g = gradient(theme, mood);
-        g.setCornerRadius(dp(12));
-        card.setBackground(g);
-        ImageView v = new ImageView(this);
-        v.setImageResource(ICONS[icons][mood]);
-        card.addView(v, new LinearLayout.LayoutParams(dp(50), dp(50)));
-        TextView t = text(card, 12, true, 4);
-        t.setText(tr(answer));
-        t.setSingleLine(true);
-        return card;
     }
 
     /** Poruka umjesto prognoze; pozadina je tada mirna. */

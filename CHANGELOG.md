@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.2
+
+### New
+
+- A tidier theme menu: a live preview of all three answers on top, and three tabs for backgrounds, icons and details
+- The app starts in your phone's language, or in English if it doesn't have it, and asks once so you can pick another
+- Share the forecast in your language or in English
+
 ## 3.1
 
 ### New
