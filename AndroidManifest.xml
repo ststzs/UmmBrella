@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="ba.kisobran.app" android:versionCode="26" android:versionName="2.9">
+    package="ba.kisobran.app" android:versionCode="27" android:versionName="3.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Ucitavanje za widget ceka internet; Android 14 za to trazi ovu dozvolu. -->
@@ -83,6 +83,8 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+        <provider android:name=".Shared" android:authorities="ba.kisobran.app.share" android:exported="false"
+            android:grantUriPermissions="true" />
         <receiver android:name=".Updater$Result" android:exported="false" />
     </application>
 </manifest>

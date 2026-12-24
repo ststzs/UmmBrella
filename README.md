@@ -5,7 +5,14 @@ A small Android app (Android 8+) that tells you whether you need an umbrella tod
 - YES / MAYBE / NO for the rest of the day, comparing several weather models from [Open-Meteo](https://open-meteo.com/)
 - Shows what kind of weather it is: clear, cloudy, fog, drizzle, rain, freezing rain, snow, thunderstorm, hail or blizzard
 - A list with your current location and any places you add; drag to reorder them, swipe left or right to switch: the characters follow your finger and react to the wind
+- Hour by hour: swipe up for today's and tomorrow's chart and the best time to go out
+- "When I'm out": pick the hours you spend outside and only rain in those hours counts
+- Says to take a raincoat when the wind is too strong for an umbrella, and warns about strong UV on dry days
+- Share the forecast as a picture
+- Asks in the evening whether it was right and keeps the score on your phone
+- Report a problem from inside the app; you see everything that goes with the message before you send it
 - A daily notification (07:00 by default) when you need an umbrella, plus alerts when the forecast suddenly turns to rain
+- Optional: a reminder the evening before, and one not to leave your umbrella behind once the rain is over
 - Checks GitHub for a new version when you open it and every 15 minutes while it is open, and downloads and installs new versions from inside the app
 - 14 languages, English by default
 - Four animated backgrounds that follow the weather, four gradient themes (Sunset by default) and three icon styles, the same everywhere or different for each place

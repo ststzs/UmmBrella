@@ -109,6 +109,9 @@ final class Scene extends Drawable {
         invalidateSelf();
     }
 
+    /** Praznicne lampice preko ulice. */
+    boolean lights;
+
     private float walk = 0.55f;
 
     /** Gdje prolaznik krece, kao dio sirine; negativno znaci da ga nema. */
@@ -498,9 +501,33 @@ final class Scene extends Drawable {
                 c.drawRect(20 + i * 38, h - GROUND + 4, 25 + i * 38, h - GROUND + 38 - rnd(i) * 14, paint);
             }
         }
+        if (lights) garland();
         if (walk >= 0) walker(white);
         rainfall();
         snowfall();
+    }
+
+    private static final int[] BULBS = {0xFFFF6B6B, 0xFFFFD37A, 0xFF7CE0A3, 0xFF8CC8FF};
+
+    private void garland() {
+        float y = h - GROUND - 52, wide = 74;
+        for (int i = 0; i * wide - 20 < w; i++) {
+            float x = i * wide - 20;
+            path.reset();
+            path.moveTo(x, y);
+            path.quadTo(x + wide / 2, y + 26, x + wide, y);
+            stroke(Color.WHITE, 0.35f, 1.2f);
+            c.drawPath(path, paint);
+            for (int j = 0; j < 5; j++) {
+                float k = (j + 0.5f) / 5, by = y + 52 * k * (1 - k) + 3;
+                int color = BULBS[(i * 5 + j) % 4];
+                float on = 0.7f + 0.3f * sin(t * 2.2f + (i * 5 + j) * 1.7f);
+                fill(color, 0.22f * on);
+                c.drawCircle(x + wide * k, by, 7, paint);
+                fill(color, on);
+                c.drawCircle(x + wide * k, by, 2.8f, paint);
+            }
+        }
     }
 
     /** Prolaznik nosi ono sto odgovor kaze: otvoren kisobran, sklopljen ili nista. */

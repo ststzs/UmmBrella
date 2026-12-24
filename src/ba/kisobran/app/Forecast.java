@@ -28,6 +28,35 @@ public final class Forecast {
     /** Odakle su podaci, za prikaz na ekranu. */
     public String source = "Open-Meteo";
 
+    /** Vjetar bi izvrnuo kisobran, pa se umjesto DA savjetuje kabanica. */
+    boolean raincoat;
+    /** Izabrani sati kad je korisnik vani; null ako se gleda cijeli dan. */
+    boolean[] out;
+    /** Ti sati su za danas prosli, pa se opet gleda ostatak dana. */
+    boolean over;
+    /** Kad je u izabranim satima suho, a inace nije: prognoza za ostatak dana. */
+    Forecast otherwise;
+    boolean tomorrow;
+    double maxUv;
+    /** Svi sati; nema ih u prognozi sacuvanoj za widget. */
+    Hours hours;
+
+    /** Prognoza po satima. Oznaka vremena je kraj sata. */
+    static final class Hours {
+        final long[] time;
+        final int[] prob, code, wet;
+        final double[] mm, temp, gust, uv;
+        final long offset;
+
+        Hours(long[] time, int[] prob, double[] mm, int[] code, int[] wet, double[] temp, double[] gust, double[] uv,
+              long offset) {
+            this.time = time; this.prob = prob; this.mm = mm; this.code = code; this.wet = wet;
+            this.temp = temp; this.gust = gust; this.uv = uv; this.offset = offset;
+        }
+
+        int level(int i) { return Forecast.level(prob[i], mm[i], wet[i]); }
+    }
+
     /** Kraj dana na koji se odgovor odnosi, po vremenu tog mjesta, u sekundama. */
     long dayEnd;
     /** Starija prognoza se ne prikazuje kao odgovor. */
@@ -42,19 +71,20 @@ public final class Forecast {
     String save() {
         return answer + "|" + maxProb + "|" + totalMm + "|" + fromHour + "|" + toHour + "|" + snow + "|" + strongWind
                 + "|" + minTemp + "|" + maxTemp + "|" + state + "|" + (also == null ? "" : also) + "|" + alsoFrom
-                + "|" + alsoTo + "|" + dayEnd;
+                + "|" + alsoTo + "|" + dayEnd + "|" + raincoat;
     }
 
     /** null ako tekst nije ispravan. */
     static Forecast load(String s) {
         String[] p = s.split("\\|");
-        if (p.length != 14) return null;
+        if (p.length != 14 && p.length != 15) return null; // 14 je iz verzije 2.9
         try {
             Forecast f = new Forecast(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Double.parseDouble(p[2]),
                     Integer.parseInt(p[3]), Integer.parseInt(p[4]), Boolean.parseBoolean(p[5]), Boolean.parseBoolean(p[6]),
                     Double.parseDouble(p[7]), Double.parseDouble(p[8]), State.valueOf(p[9]),
                     p[10].isEmpty() ? null : State.valueOf(p[10]), Integer.parseInt(p[11]), Integer.parseInt(p[12]));
             f.dayEnd = Long.parseLong(p[13]);
+            f.raincoat = p.length > 14 && Boolean.parseBoolean(p[14]);
             return f;
         } catch (IllegalArgumentException e) {
             return null;
@@ -76,14 +106,37 @@ public final class Forecast {
      */
     public static Forecast evaluate(long[] time, int[] prob, double[] mm, int[] code,
                                     int[] wet, double[] temp, double[] gust, long now, long utcOffset) {
-        long dayStart = (now + utcOffset) / 86400L * 86400L - utcOffset;
+        return evaluate(new Hours(time, prob, mm, code, wet, temp, gust, new double[time.length], utcOffset), now, null);
+    }
+
+    /** Uz outing se gledaju samo sati kad je korisnik vani, dok ih danas jos ima. */
+    static Forecast evaluate(Hours all, long now, Outing outing) {
+        long[] time = all.time;
+        int[] prob = all.prob, code = all.code, wet = all.wet;
+        double[] mm = all.mm, temp = all.temp, gust = all.gust;
+        long day = (now + all.offset) / 86400L, dayStart = day * 86400L - all.offset;
         long dayEnd = dayStart + 86400L;
+        boolean[] out = outing == null ? null : outing.of(day), skip = new boolean[time.length];
+        boolean left = false;
+        for (int i = 0; i < time.length; i++) {
+            skip[i] = time[i] <= now || time[i] > dayEnd;
+            if (skip[i] || out == null) continue;
+            if (out[(int) ((time[i] - dayStart - 1) / 3600)]) left = true;
+            else skip[i] = true;
+        }
+        if (out != null && !left) {
+            Forecast f = evaluate(all, now, null);
+            f.over = true;
+            return f;
+        }
+        double uv = 0, storm = 0;
         int answer = NO, maxProb = 0, from = -1, to = -1, seen = 0;
         double total = 0, min = Double.MAX_VALUE, max = -Double.MAX_VALUE;
         boolean snow = false, rain = false, wind = false;
         for (int i = 0; i < time.length; i++) {
-            if (time[i] <= now || time[i] > dayEnd) continue;
+            if (skip[i]) continue;
             seen++;
+            uv = Math.max(uv, all.uv[i]);
             int level = level(prob[i], mm[i], wet[i]);
             maxProb = Math.max(maxProb, prob[i]);
             total += mm[i];
@@ -107,7 +160,8 @@ public final class Forecast {
         int[] count = new int[State.values().length];
         State worst = null;
         for (int i = 0; i < time.length; i++) {
-            if (time[i] <= now || time[i] > dayEnd || level(prob[i], mm[i], wet[i]) != answer) continue;
+            if (skip[i] || level(prob[i], mm[i], wet[i]) != answer) continue;
+            storm = Math.max(storm, gust[i]);
             int end = (int) ((time[i] - dayStart) / 3600);
             State s = state(code[i], gust[i], temp[i], answer != NO);
             states[end] = s;
@@ -130,7 +184,67 @@ public final class Forecast {
         Forecast f = new Forecast(answer, maxProb, total, from, to, snow && !rain, wind, min, max,
                 main, notable ? worst : null, alsoFrom, alsoTo);
         f.dayEnd = dayEnd;
+        f.hours = all;
+        f.out = out;
+        f.maxUv = uv;
+        f.raincoat = answer == YES && rain && storm >= 60 && !f.blizzard();
+        if (out != null && answer == NO) {
+            Forecast whole = evaluate(all, now, null);
+            if (whole.answer != NO) f.otherwise = whole;
+        }
         return f;
+    }
+
+    /** Isti podaci, a novi izbor sati. */
+    Forecast again(long now, Outing outing) {
+        try {
+            Forecast f = evaluate(hours, now, outing);
+            f.source = source;
+            return f;
+        } catch (IllegalArgumentException e) { // dan je u medjuvremenu prosao
+            return this;
+        }
+    }
+
+    /** Prognoza za dan poslije ovog; null ako je nema. */
+    Forecast next(Outing outing) {
+        try {
+            Forecast f = evaluate(hours, dayEnd, outing);
+            f.tomorrow = true;
+            return f;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** Mjesto u podacima za sat koji pocinje u hour tog dana; -1 ako ga nema. */
+    int at(int hour) {
+        long end = dayEnd - 86400L + (hour + 1) * 3600L;
+        for (int i = 0; i < hours.time.length; i++) if (hours.time[i] == end) return i;
+        return -1;
+    }
+
+    /** Najduzi suh period od 7 do 22 h, bez proslih sati. Prazno ako je sve suho, a null ako nista nije. */
+    int[] dry(long now) {
+        int from = -1, best = -1, to = -1;
+        boolean all = true;
+        int first = 7, last = 22;
+        if (now >= dayEnd - 86400L + last * 3600L) last = 24; // kasno uvece ostatak dana
+        for (int h = first; h <= last; h++) {
+            int i = h == last ? -1 : at(h);
+            if (h < last && (i < 0 || hours.time[i] <= now)) continue;
+            if (i >= 0 && hours.level(i) == NO) {
+                if (from < 0) from = h;
+                continue;
+            }
+            if (i >= 0) all = false;
+            if (from >= 0 && h - from > to - best) {
+                best = from;
+                to = h;
+            }
+            from = -1;
+        }
+        return best < 0 ? null : all ? new int[0] : new int[]{best, to};
     }
 
     /** wet = koliko modela za taj sat predvidja bilo kakve padavine. */
@@ -181,13 +295,19 @@ public final class Forecast {
     /** U mecavi kisobran ne pomaze, pa se umjesto DA pise sama pojava. */
     boolean blizzard() { return answer != NO && state == State.BLIZZARD; }
 
+    /** Duza rijec od DA i NE, pa ide manjim slovima. */
+    boolean longTitle() { return blizzard() || raincoat; }
+
     String title(String lang) {
+        if (raincoat) return Text.get(lang, Text.K.RAINCOAT).toUpperCase(Locale.ROOT);
         if (blizzard()) return Text.get(lang, Text.K.BLIZZARD).toUpperCase(Locale.ROOT);
         return answerText(lang);
     }
 
     String subtitle(String lang) {
         if (blizzard()) return Text.get(lang, Text.K.NO_USE);
+        if (raincoat) return Text.get(lang, Text.K.TOO_WINDY);
+        if (tomorrow && answer == NO) return Text.get(lang, Text.K.NOT_TOMORROW);
         if (answer == YES) return Text.get(lang, snow ? Text.K.TAKE_SNOW : Text.K.TAKE);
         return Text.get(lang, answer == MAYBE ? Text.K.TAKE_MAYBE : Text.K.NOT_NEEDED);
     }
@@ -224,7 +344,10 @@ public final class Forecast {
             s.append(Text.get(lang, Text.K.AMOUNT, Text.decimal(lang, totalMm))).append('\n');
         }
         s.append(Text.get(lang, Text.K.TEMP, temperature(lang)));
-        if (strongWind && answer != NO && !blizzard()) s.append('\n').append(Text.get(lang, Text.K.WIND));
+        if (strongWind && answer != NO && !blizzard() && !raincoat) s.append('\n').append(Text.get(lang, Text.K.WIND));
+        if (answer == NO && maxUv >= 6) s.append('\n').append(Text.get(lang, Text.K.UV, Math.round(maxUv)));
+        if (out != null) s.append('\n').append(Text.get(lang, Text.K.OUT_ONLY, Outing.text(out)));
+        if (otherwise != null) s.append('\n').append(Text.get(lang, Text.K.OTHERWISE, otherwise.weather(lang)));
         return s.toString();
     }
 }

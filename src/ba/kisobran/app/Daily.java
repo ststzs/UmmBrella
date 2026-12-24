@@ -61,6 +61,20 @@ final class Daily {
         return Math.abs(lat1 - lat2) < 0.05 && Math.abs(lon1 - lon2) < 0.07;
     }
 
+    /** Od 15. decembra do 14. januara, zakljucno. */
+    static boolean festive(long now, TimeZone tz) {
+        Calendar c = Calendar.getInstance(tz);
+        c.setTimeInMillis(now);
+        int m = c.get(Calendar.MONTH), d = c.get(Calendar.DAY_OF_MONTH);
+        return (m == Calendar.DECEMBER && d >= 15) || (m == Calendar.JANUARY && d <= 14);
+    }
+
+    static int hour(long now, TimeZone tz) {
+        Calendar c = Calendar.getInstance(tz);
+        c.setTimeInMillis(now);
+        return c.get(Calendar.HOUR_OF_DAY);
+    }
+
     static String day(long now, TimeZone tz) {
         Calendar c = Calendar.getInstance(tz);
         c.setTimeInMillis(now);

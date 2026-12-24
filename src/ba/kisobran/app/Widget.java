@@ -136,6 +136,13 @@ public class Widget extends AppWidgetProvider {
         store(c).edit().putString("f" + k, f.save()).putLong("at" + k, System.currentTimeMillis()).commit();
     }
 
+    /** Promijenjeni su sati kad je korisnik vani, pa stari odgovori vise ne vrijede. */
+    static void forget(Context c) {
+        SharedPreferences.Editor e = store(c).edit();
+        for (String k : targets(c).keySet()) e.remove("at" + k);
+        e.commit();
+    }
+
     private static Forecast known(Context c, String k) {
         Forecast f = Forecast.load(store(c).getString("f" + k, ""));
         return f != null && f.current(store(c).getLong("at" + k, 0), System.currentTimeMillis()) ? f : null;
@@ -155,7 +162,7 @@ public class Widget extends AppWidgetProvider {
             long age = System.currentTimeMillis() - store(c).getLong("at" + key(o), 0);
             if (age >= 0 && age < FRESH_MS && known(c, key(o)) != null) continue;
             try {
-                know(c, o.optDouble("lat"), o.optDouble("lon"), MainActivity.forecast(o.optDouble("lat"), o.optDouble("lon")));
+                know(c, o.optDouble("lat"), o.optDouble("lon"), MainActivity.forecast(c, o.optDouble("lat"), o.optDouble("lon")));
             } catch (Exception e) {
                 ok = false;
             }
@@ -279,7 +286,7 @@ public class Widget extends AppWidgetProvider {
             name = n.isEmpty() ? Text.get(lang, Text.K.YOUR_LOCATION) : n;
             title = f != null ? f.title(lang) : place == null ? "?" : "…";
             line = f == null ? Text.get(lang, place == null ? Text.K.OPEN_APP : Text.K.CHECKING)
-                    : f.blizzard() ? Text.get(lang, Text.K.NO_USE) : f.weather(lang);
+                    : f.longTitle() ? f.subtitle(lang) : f.weather(lang);
             font = Font.valid(p.getInt("font", 0), lang);
             rtl = lang.equals("ar");
             dp = c.getResources().getDisplayMetrics().density;

@@ -78,6 +78,111 @@ public class Reminder extends BroadcastReceiver {
 
     static void test(Context c) { c.sendBroadcast(new Intent(c, Reminder.class).setAction(TEST)); }
 
+    // ---- Vece prije i zaboravljen kisobran ----
+
+    private static final String EVENING = "ba.kisobran.app.EVENING", FORGET = "ba.kisobran.app.FORGET";
+
+    static boolean evening(Context c) { return prefs(c).getBoolean("evening", false); }
+
+    static int eveningAt(Context c) { return prefs(c).getInt("eveningAt", 21 * 60); }
+
+    static void setEvening(Context c, boolean on, int minutes) {
+        prefs(c).edit().putBoolean("evening", on).putInt("eveningAt", minutes).apply();
+        extras(c);
+    }
+
+    static boolean forget(Context c) { return prefs(c).getBoolean("forget", false); }
+
+    static int forgetAt(Context c) { return prefs(c).getInt("forgetAt", 16 * 60); }
+
+    static void setForget(Context c, boolean on, int minutes) {
+        prefs(c).edit().putBoolean("forget", on).putInt("forgetAt", minutes).apply();
+        extras(c);
+    }
+
+    private static void extras(Context c) {
+        extra(c, EVENING, Daily.next(System.currentTimeMillis(), eveningAt(c), TimeZone.getDefault()), 1);
+        extra(c, FORGET, Daily.next(System.currentTimeMillis(), forgetAt(c), TimeZone.getDefault()), 1);
+    }
+
+    private static void extra(Context c, String action, long at, int attempt) {
+        boolean evening = action.equals(EVENING);
+        exact(c, evening ? 4 : 5, new Intent(c, Reminder.class).setAction(action).putExtra("attempt", attempt), at,
+                enabled(c) && (evening ? evening(c) : forget(c)));
+    }
+
+    private static void checkExtra(Context c, String action, int attempt) {
+        boolean failed = false;
+        List<Target> targets = targets(c);
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < targets.size(); i++) {
+            Target t = targets.get(i);
+            String k = key(t.lat, t.lon), once = action.equals(EVENING) ? "evening" : "forget";
+            // Kisobran se nosi samo na jednom mjestu: tamo gdje je korisnik, a to je uvijek prvo.
+            if (action.equals(FORGET) && (i > 0 || get(c, "had", k, 0) != 1)) break;
+            if (get(c, once, k, 0) == 1) continue; // javljeno u ranijem pokusaju
+            try {
+                Forecast f = MainActivity.forecast(c, t.lat, t.lon);
+                Widget.know(c, t.lat, t.lon, f);
+                put(c, once, k, 1);
+                if (action.equals(FORGET)) {
+                    if (f.again(now / 1000, null).answer == Forecast.NO) {
+                        notify(c, "forget", "🌂 " + tr(c, Text.K.FORGET), tr(c, Text.K.FORGET_TEXT));
+                    }
+                    continue;
+                }
+                Forecast next = f.next(outing(c));
+                if (next != null && Daily.worthTelling(next.answer, next.blizzard(), maybeToo(c))) {
+                    notify(c, "next" + k, emoji(next) + tr(c, Text.K.TOMORROW_AT, label(c, t)) + ": " + next.title(lang(c)),
+                            next.subtitle(lang(c)) + "\n" + next.brief(lang(c)));
+                }
+            } catch (Exception e) {
+                failed = true;
+            }
+        }
+        if (failed && attempt < MAX_TRIES) extra(c, action, System.currentTimeMillis() + RETRY_MS, attempt + 1);
+    }
+
+    private static String emoji(Forecast f) {
+        return f.blizzard() ? "🌨️ " : f.raincoat ? "🧥 " : f.answer == Forecast.YES ? "☔ " : f.answer == Forecast.MAYBE ? "🌂 " : "😎 ";
+    }
+
+    // ---- Kad je korisnik vani ----
+
+    static Outing outing(Context c) { return Outing.load(prefs(c).getString("outing", null)); }
+
+    static void setOuting(Context c, Outing o) { prefs(c).edit().putString("outing", o.save()).apply(); }
+
+    // ---- Da li je aplikacija pogodila ----
+
+    static final int ASK_HOUR = 18, MORNING_END = 15;
+
+    /** Sta je danas prvo receno za to mjesto; -1 ako nema sta da se pita. */
+    static int toGuess(Context c, double lat, double lon) {
+        String k = key(lat, lon);
+        if (Daily.hour(System.currentTimeMillis(), TimeZone.getDefault()) < ASK_HOUR || get(c, "voted", k, 0) == 1) return -1;
+        return (int) get(c, "first", k, -1);
+    }
+
+    static synchronized void vote(Context c, double lat, double lon, boolean right) {
+        put(c, "voted", key(lat, lon), 1);
+        SharedPreferences.Editor e = prefs(c).edit();
+        for (String k : new String[]{"guess", "guess" + key(lat, lon)}) {
+            int[] g = guesses(c, k);
+            e.putString(k, (g[0] + (right ? 1 : 0)) + "/" + (g[1] + 1));
+        }
+        e.apply();
+    }
+
+    static int[] guesses(Context c) { return guesses(c, "guess"); }
+
+    static int[] guesses(Context c, double lat, double lon) { return guesses(c, "guess" + key(lat, lon)); }
+
+    private static int[] guesses(Context c, String k) {
+        String[] p = prefs(c).getString(k, "0/0").split("/");
+        return new int[]{Integer.parseInt(p[0]), Integer.parseInt(p[1])};
+    }
+
     /** catchUp: poslije paljenja telefona nadoknadi jutrosnju provjeru. */
     static void schedule(Context c, boolean catchUp) {
         long now = System.currentTimeMillis();
@@ -85,6 +190,7 @@ public class Reminder extends BroadcastReceiver {
         boolean missed = catchUp && Daily.missed(now, minutes(c), prefs(c).getString("lastDone", ""), tz);
         alarm(c, missed ? now + 60_000L : Daily.next(now, minutes(c), tz), 1);
         scheduleWatch(c);
+        extras(c);
     }
 
     private static void scheduleWatch(Context c) {
@@ -174,18 +280,27 @@ public class Reminder extends BroadcastReceiver {
         } catch (JSONException ignored) { }
     }
 
-    static synchronized void seen(Context c, double lat, double lon, int answer) {
+    static synchronized void seen(Context c, double lat, double lon, Forecast f) {
+        int answer = f.answer;
         String k = key(lat, lon);
-        put(c, "known", k, Daily.remember((int) get(c, "known", k, -1), answer));
+        if (get(c, "first", k, -1) < 0 && Daily.hour(System.currentTimeMillis(), TimeZone.getDefault()) < MORNING_END) {
+            put(c, "first", k, answer);
+        }
+        if (answer == Forecast.YES && !f.longTitle() && get(c, "had", k, 0) != 1) put(c, "had", k, 1);
+        // Poslije zadnjeg izlaska vazi cijeli dan, pa se to ne poredi sa ranijim odgovorom.
+        if (!f.over) put(c, "known", k, Daily.remember((int) get(c, "known", k, -1), answer));
     }
 
     private static void alarm(Context c, long at, int attempt) {
+        exact(c, 1, new Intent(c, Reminder.class).setAction(CHECK).putExtra("attempt", attempt), at, enabled(c));
+    }
+
+    private static void exact(Context c, int code, Intent intent, long at, boolean on) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
-        PendingIntent pi = PendingIntent.getBroadcast(c, 1,
-                new Intent(c, Reminder.class).setAction(CHECK).putExtra("attempt", attempt),
+        PendingIntent pi = PendingIntent.getBroadcast(c, code, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         am.cancel(pi);
-        if (!enabled(c)) return;
+        if (!on) return;
         try {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
         } catch (SecurityException e) { // bez dozvole za tacan alarm moze malo kasniti
@@ -197,7 +312,8 @@ public class Reminder extends BroadcastReceiver {
         final Context c = context.getApplicationContext();
         final boolean test = TEST.equals(intent.getAction());
         final boolean watch = WATCH.equals(intent.getAction());
-        if (!test && !watch && !CHECK.equals(intent.getAction())) { // paljenje, nova verzija, promjena sata
+        final String extra = EVENING.equals(intent.getAction()) || FORGET.equals(intent.getAction()) ? intent.getAction() : null;
+        if (!test && !watch && extra == null && !CHECK.equals(intent.getAction())) { // paljenje, nova verzija, promjena sata
             if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) Updater.clean(c);
             schedule(c, true);
             return;
@@ -205,14 +321,16 @@ public class Reminder extends BroadcastReceiver {
         final int attempt = intent.getIntExtra("attempt", 1);
         if (!test) {
             if (!enabled(c)) return;
-            if (watch) scheduleWatch(c);
+            if (extra != null) extras(c);
+            else if (watch) scheduleWatch(c);
             else schedule(c, false); // sutrasnji termin prvo, da se lanac ne prekine
         }
         final PendingResult result = goAsync();
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
-                    check(c, test, watch, attempt);
+                    if (extra != null) checkExtra(c, extra, attempt);
+                    else check(c, test, watch, attempt);
                     Widget.drawAll(c);
                 } finally {
                     result.finish();
@@ -236,7 +354,7 @@ public class Reminder extends BroadcastReceiver {
             // U ponovljenom pokusaju preskoci mjesta koja su vec uspjela.
             if (!test && !watch && attempt > 1 && get(c, "checked", k, 0) == 1) continue;
             try {
-                Forecast f = MainActivity.forecast(t.lat, t.lon);
+                Forecast f = MainActivity.forecast(c, t.lat, t.lon);
                 Widget.know(c, t.lat, t.lon, f);
                 if (watch) {
                     watch(c, t, k, f);
@@ -244,11 +362,10 @@ public class Reminder extends BroadcastReceiver {
                 }
                 if (!test) {
                     put(c, "checked", k, 1);
-                    seen(c, t.lat, t.lon, f.answer);
+                    seen(c, t.lat, t.lon, f);
                 }
                 if (test || Daily.worthTelling(f.answer, f.blizzard(), maybeToo(c))) {
-                    String icon = f.blizzard() ? "🌨️ " : f.answer == Forecast.YES ? "☔ " : f.answer == Forecast.MAYBE ? "🌂 " : "😎 ";
-                    notify(c, k, icon + label(c, t) + ": " + f.title(lang(c)),
+                    notify(c, k, emoji(f) + label(c, t) + ": " + f.title(lang(c)),
                             f.subtitle(lang(c)) + "\n" + f.brief(lang(c)));
                 }
             } catch (Exception e) {
@@ -277,10 +394,11 @@ public class Reminder extends BroadcastReceiver {
     }
 
     private static void watch(Context c, Target t, String k, Forecast f) {
+        if (f.over) return; // korisnik danas vise ne izlazi
         long now = System.currentTimeMillis();
         boolean alert = Daily.suddenRain((int) get(c, "known", k, -1), f.answer, now - get(c, "alert", k, 0));
         // Ako razmak jos nije prosao, ne pamti DA, da se javi pri sljedecoj provjeri.
-        if (alert || f.answer != Forecast.YES) seen(c, t.lat, t.lon, f.answer);
+        if (alert || f.answer != Forecast.YES) seen(c, t.lat, t.lon, f);
         if (alert) {
             put(c, "alert", k, now);
             notify(c, k, "⚠️ " + tr(c, Text.K.WEATHER_CHANGED, label(c, t)),

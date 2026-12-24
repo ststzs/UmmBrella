@@ -15,7 +15,7 @@ import android.view.View;
  * Koordinate su iste kao u tim ikonicama (212 x 212, pomjereno za 6).
  */
 final class Face extends Drawable {
-    enum Kind { SUN, CLOUD, MAYBE, RAIN, SNOW, THUNDER, BLIZZARD }
+    enum Kind { SUN, CLOUD, MAYBE, RAIN, SNOW, THUNDER, BLIZZARD, GALE }
 
     private static final int DARK = 0xFF1F2937, WHITE = 0xFFF1F5F9, YELLOW = 0xFFFFC53D, SKY = 0xFFBAE6FD, SNOW_WHITE = 0xFFFFFFFF;
 
@@ -37,6 +37,50 @@ final class Face extends Drawable {
 
     /** Trajanje u sekundama. */
     static float length(boolean faces, boolean quick) { return faces ? quick ? 1.3f : 2.5f : quick ? 0.6f : 1.3f; }
+
+    /** Praznicna kapa. */
+    boolean hat;
+    /** Smijeh kad ga korisnik dodirne, od 0 do 1. */
+    private float laugh;
+
+    /** Mirna ikonica, ista kao ic_char_*. */
+    Face rest() {
+        blow(new Drift.Lean(), 0, 0);
+        return this;
+    }
+
+    static final float POKE = 1.2f;
+
+    /** Dodir: oblak se zagolica, kisobran se nasmije dok se vrti, a sunce namigne. */
+    void poke(float seconds) {
+        if (kind == Kind.SUN) {
+            at(seconds * length(true, true) / POKE);
+            return;
+        }
+        blow(new Drift.Lean(), 0, seconds);
+        laugh = hold(0.02f, 1, 0.12f);
+        if (kind == Kind.CLOUD || kind == Kind.MAYBE || kind == Kind.BLIZZARD) {
+            bend = 0.42f * (float) Math.sin(seconds * 26) * (1 - clamp(seconds / POKE));
+        }
+    }
+
+    /** Pokret cijele ikonice na dodir, za sve stilove. */
+    static void poke(View v, Kind kind, boolean faces, float t, float unit) {
+        still(v);
+        float left = 1 - clamp(t / POKE);
+        if (kind == Kind.SUN) {
+            float s = 1 + 0.1f * (float) Math.sin(Math.PI * clamp(t / 0.5f));
+            v.setScaleX(s);
+            v.setScaleY(s);
+            if (!faces) v.setRotation(360 * out(t / POKE)); // zraci su simetricni
+        } else if (kind == Kind.CLOUD || kind == Kind.BLIZZARD || (kind == Kind.MAYBE && faces)) {
+            v.setTranslationX(5 * left * (float) Math.sin(t * 30) * unit);
+            v.setRotation(4 * left * (float) Math.sin(t * 26));
+        } else {
+            v.setScaleX((float) Math.cos(4 * Math.PI * out(t / POKE)));
+            v.setTranslationY(-14 * (float) Math.sin(Math.PI * clamp(t / 0.7f)) * unit);
+        }
+    }
 
     void at(float seconds) {
         t = seconds;
@@ -150,7 +194,15 @@ final class Face extends Drawable {
 
     private void blownUmbrella() {
         float a = Math.min(1.2f, Math.abs(bend));
-        boolean storm = kind == Kind.THUNDER, cold = kind == Kind.SNOW;
+        boolean storm = kind == Kind.THUNDER, cold = kind == Kind.SNOW, gale = kind == Kind.GALE;
+        if (gale) { // vjetar ga izvrne, pa takav i ostane
+            if (blown) flip = 1;
+            else {
+                flip = back((t - (quick ? 0.35f : 0.9f)) / 0.35f);
+                if (t < (quick ? 0.35f : 0.9f)) flip = 0;
+                bend = 0.5f * (quick ? hold(0.1f, 0.6f, 0.15f) : hold(0.4f, 1.5f, 0.3f)) * (float) Math.sin(t * 9);
+            }
+        }
         if (storm) {
             c.save();
             c.translate(-26 * bend, 6 * a);
@@ -160,6 +212,7 @@ final class Face extends Drawable {
             c.restore();
         }
         float[][] at = storm ? new float[0][] : cold ? new float[][]{{33, 36, 14}, {167, 36, 14}, {13, 74, 9}, {187, 74, 9}}
+                : gale ? new float[][]{{58, 2, 9}, {142, 2, 9}, {14, 84, 7}, {186, 84, 7}}
                 : new float[][]{{34, 24.8f, 9.9f}, {166, 24.8f, 9.9f}, {12, 62.4f, 7.2f}, {188, 62.4f, 7.2f}};
         for (int i = 0; i < at.length; i++) {
             float x = at[i][0] - bend * (26 + 4 * i), y = at[i][1] + 6 * a;
@@ -204,19 +257,21 @@ final class Face extends Drawable {
             alpha = 1;
         }
         float x = 8 * bend, y = 72 + 2 * flip, r = 5.5f + 2.2f * clamp(1.2f * a - 0.3f);
-        eye(82 + x, y, 1, r);
-        eye(118 + x, y, 1, r);
+        eye(82 + x, y, laugh > 0.5f ? 0 : 1, r);
+        eye(118 + x, y, laugh > 0.5f ? 0 : 1, r);
         alpha = 0.65f;
         fill(0xFFFF7A7A);
         oval(68 + 0.7f * x, y + 10, 7, 4.5f);
         oval(132 + 0.7f * x, y + 10, 7, 4.5f);
         alpha = 1;
-        if (a > 0.42f) {
+        if (laugh < 0.5f && (a > 0.42f || (gale && flip > 0.5f))) {
             fill(DARK);
-            oval(100 + x, y + 15, 4.5f + 2 * a, (3 + 5 * a) * (1 - 0.25f * flip));
+            float w = 4.5f + 2 * a, tall = (3 + 5 * a) * (1 - 0.25f * flip);
+            oval(100 + x, y + 15, gale ? Math.max(5, w) : w, gale ? Math.max(5, tall) : tall);
         } else {
-            curve(5, 91 + x, y + 10, 100 + x, y + 20, 109 + x, y + 10);
+            curve(5, 91 - 3 * laugh + x, y + 10, 100 + x, y + 20 + 7 * laugh, 109 + 3 * laugh + x, y + 10);
         }
+        if (!gale) hat(100, 44 - 60 * flip, 40 * flip, 0.72f, 1 - flip); // jak vjetar je odnese
         c.restore();
     }
 
@@ -240,9 +295,9 @@ final class Face extends Drawable {
         c.translate(-100, -146);
         puff();
         float x = 13 * bend, r = 5.5f + 1.6f * a, up = 7 * clamp(1.6f * a);
-        eye(82 + x, 102, 1, r);
-        eye(120 + x, 102, 1, r);
-        if (angry) {
+        eye(82 + x, 102, laugh > 0.5f ? 0 : 1, r);
+        eye(120 + x, 102, laugh > 0.5f ? 0 : 1, r);
+        if (angry && laugh < 0.5f) {
             stroke(5, DARK);
             c.drawLine(74 + x, 90, 90 + x, 94, paint);
             c.drawLine(128 + x, 90, 112 + x, 94, paint);
@@ -250,7 +305,9 @@ final class Face extends Drawable {
             curve(5, 74 + x, 87 - up, 82 + x, 82 - up, 90 + x, 87 - up);
             c.drawLine(112 + x, 84 - up, 128 + x, 90 - up, paint);
         }
-        if (a > 0.55f) {
+        if (laugh > 0.5f) {
+            curve(5, 90 + x, 117, 101 + x, 133, 112 + x, 117);
+        } else if (a > 0.55f) {
             fill(DARK);
             oval(103 + x, 122, 7 + 2 * a, 5 + 5 * a);
         } else if (angry) {
@@ -264,6 +321,7 @@ final class Face extends Drawable {
             stroke(5, DARK);
             c.drawPath(path, paint);
         }
+        hat(97, 57, -8, 0.95f, 1);
         c.restore();
         if (!angry) return;
         stroke(9, SKY); // vjetar i pahulje kasne za oblakom
@@ -296,6 +354,33 @@ final class Face extends Drawable {
         c.rotate(11.5f * bend, 100, 86);
         glasses();
         c.restore();
+        hat(100 - 6 * bend, 60, 8 * bend, 0.95f, 1);
+    }
+
+    /** x i y su sredina oboda. */
+    private void hat(float x, float y, float turn, float size, float shown) {
+        if (!hat || shown <= 0) return;
+        float before = alpha;
+        c.save();
+        c.translate(x, y);
+        c.rotate(turn);
+        c.scale(size, size);
+        alpha = clamp(shown);
+        path.reset();
+        path.moveTo(-32, 0);
+        path.cubicTo(-27, -34, 2, -54, 26, -42);
+        path.cubicTo(42, -34, 48, -20, 47, -6);
+        path.cubicTo(40, -16, 33, -20, 26, -20);
+        path.cubicTo(30, -13, 32, -6, 32, 0);
+        path.close();
+        fill(0xFFE11D48);
+        c.drawPath(path, paint);
+        fill(0xFFFFFFFF);
+        c.drawCircle(47, -3, 8, paint);
+        box.set(-38, -8, 38, 8);
+        c.drawRoundRect(box, 8, 8, paint);
+        c.restore();
+        alpha = before;
     }
 
     /** Kap nakosena oko svoje sredine i razvucena. */
@@ -329,6 +414,7 @@ final class Face extends Drawable {
             case CLOUD: cloud(false); break;
             case MAYBE: cloud(true); break;
             case BLIZZARD: blizzard(); break;
+            case GALE: blownUmbrella(); break;
             default: umbrella();
         }
         c.restore();
@@ -358,6 +444,7 @@ final class Face extends Drawable {
         c.rotate(-4 * low, 100, 86);
         glasses();
         c.restore();
+        hat(100, 60, 0, 0.95f, 1);
     }
 
     private void glasses() {
@@ -419,6 +506,7 @@ final class Face extends Drawable {
         path.quadTo(111, 126 + shiver, 118, 119 - shiver);
         stroke(5, DARK);
         c.drawPath(path, paint);
+        hat(97, 57 - 3 * up, -8, 0.95f, 1);
     }
 
     private void umbrella() {
@@ -484,6 +572,7 @@ final class Face extends Drawable {
         oval(68, 82, 7, 4.5f);
         oval(132, 82, 7, 4.5f);
         alpha = 1;
+        hat(100, 44, 0, 0.72f, 1);
         c.restore();
 
         if (storm) {
@@ -538,6 +627,7 @@ final class Face extends Drawable {
         } else {
             curve(5, 94 + 3 * full, 122, 101, 115 + 5 * full, 108 - 3 * full, 122);
         }
+        hat(97, 57, -8, 0.95f, 1);
         c.restore();
         stroke(9, SKY);
         float a = ramp(blow, 0.45f), b = ramp(blow + 0.1f, 0.45f);

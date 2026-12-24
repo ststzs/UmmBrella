@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.0
+
+### New
+
+- **When I'm out**: pick the hours you are usually outside and only rain in those hours counts. Rain at other times is still mentioned
+- **By hours**: swipe up or tap the button for an hourly chart of today and tomorrow, with the best time to go out
+- **Raincoat**: when the wind is too strong for an umbrella, the app says so
+- Two more notifications, both off until you turn them on: the evening before, and "Don't forget your umbrella"
+- A UV warning on dry, sunny days
+- Tap the character and it reacts. Pull down to refresh, as before
+- Hats and city lights from 15 December to 14 January; can be turned off in the theme menu
+- Share the forecast as a picture
+- In the evening the app asks if it was right. The score stays on your phone
+- Report a problem from inside the app, under About
+- A "What's new" window after an update
+
+## 2.9
+
+### New
+
+- Swipe between places and the characters follow your finger and react to the wind
+
 ## 2.8
 
 ### New

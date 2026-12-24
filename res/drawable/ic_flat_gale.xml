@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="212" android:viewportHeight="212">
+    <group android:translateX="6" android:translateY="6">
+        <path android:strokeColor="#F8FAFC" android:strokeWidth="9"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M100,62 V44 M100,100 V160 a14,14 0 0 1 -28,0" />
+        <path android:fillColor="#FFC53D" android:fillAlpha="1"
+            android:pathData="M100,52 C72,52 40,48 12,30 C24,42 40,62 50,86 C64,88 86,98 100,116 C114,98 136,88 150,86 C160,62 176,42 188,30 C160,48 128,52 100,52 Z" />
+        <path android:fillColor="#FF8A3D" android:fillAlpha="1"
+            android:pathData="M100,52 C84,52 66,51 50,47 C54,66 52,76 50,86 C64,88 86,98 100,116 C114,98 136,88 150,86 C148,76 146,66 150,47 C134,51 116,52 100,52 Z" />
+        <path android:fillColor="#FFC53D" android:fillAlpha="1"
+            android:pathData="M100,52 C95,52 91,52 88,52 C90,72 90,88 86,99 C92,104 97,110 100,116 C103,110 108,104 114,99 C110,88 110,72 112,52 Z" />
+        <path android:strokeColor="#F8FAFC" android:strokeWidth="6"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M12,30 L6,22 M188,30 L194,22" />
+        <path android:fillColor="#7DD3FC" android:fillAlpha="1"
+            android:pathData="M58,2 c7.02,9 9,14.04 9,18 a9,9 0 0 1 -18,0 c0,-3.96 1.98,-9 9,-18 Z" />
+        <path android:fillColor="#7DD3FC" android:fillAlpha="1"
+            android:pathData="M142,2 c7.02,9 9,14.04 9,18 a9,9 0 0 1 -18,0 c0,-3.96 1.98,-9 9,-18 Z" />
+        <path android:fillColor="#BAE6FD" android:fillAlpha="1"
+            android:pathData="M14,84 c5.46,7 7,10.92 7,14 a7,7 0 0 1 -14,0 c0,-3.08 1.54,-7 7,-14 Z" />
+        <path android:fillColor="#BAE6FD" android:fillAlpha="1"
+            android:pathData="M186,84 c5.46,7 7,10.92 7,14 a7,7 0 0 1 -14,0 c0,-3.08 1.54,-7 7,-14 Z" />
+    </group>
+</vector>
