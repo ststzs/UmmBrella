@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4
+
+### New
+
+- For testers: tap the logo in the info window seven times to open a hidden test panel, with any weather on screen, all notification examples and phone status
+
 ## 3.3
 
 ### New
@@ -10,7 +16,6 @@
 - When rain is up to three hours away, the notification counts down to it
 - Several places now come in one notification instead of one for each
 - Prefer the simple ones? Turn off "Notifications with characters" in the notification settings
-- For testers: tap the logo in the info window seven times to open a hidden test panel, with any weather on screen, all notification examples and phone status
 
 ## 3.2
 
