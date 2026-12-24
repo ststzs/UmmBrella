@@ -4,6 +4,7 @@ import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ArgbEvaluator;
+import android.animation.TimeAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -37,6 +38,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
@@ -45,10 +47,10 @@ import android.text.Spanned;
 import android.text.style.ImageSpan;
 import android.text.TextUtils;
 import android.util.TypedValue;
-import android.view.GestureDetector;
 import android.view.HapticFeedbackConstants;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
@@ -98,7 +100,6 @@ public class MainActivity extends Activity {
     private ImageView bell, newVersion, pullIcon;
     private Updater updater;
     private ScrollView scroll;
-    private GestureDetector swipes;
     /** Povlacenje nadolje za osvjezavanje. */
     private boolean canPull, pulling;
     private float pullX, pullY, pulled;
@@ -284,6 +285,11 @@ public class MainActivity extends Activity {
         final boolean quick = move == QUICK, faces = icons == 0; // samo likovi imaju lice
         boolean skip = move == NONE;
         move = FULL;
+        if (sliding != null) { // prognoza je stigla usred povlacenja, koje samo nosi ikonicu
+            mainKind(f);
+            slide(0);
+            return;
+        }
         if (skip || !ValueAnimator.areAnimatorsEnabled()) return; // animacije iskljucene u telefonu
         final Face.Kind kind = kind(f);
         final int dir = moveFrom;
@@ -330,6 +336,7 @@ public class MainActivity extends Activity {
         Face.still(icon);
         for (View v : new View[]{title, subtitle, details}) {
             v.setAlpha(1);
+            v.setTranslationX(0);
             v.setTranslationY(0);
         }
     }
@@ -340,7 +347,211 @@ public class MainActivity extends Activity {
         scene.run(true);
     }
 
+    // ---- Povlacenje na susjedno mjesto ----
+
+    /** Susjedno mjesto, rasporedjeno isto kao izabrano; vidi se samo dok traje povlacenje. */
+    private ScrollView besideScroll;
+    private ImageView besideIcon;
+    private TextView besideTitle, besideSubtitle, besideDetails;
+    /** Koje mjesto je upravo upisano u susjedno. */
+    private int beside = Integer.MIN_VALUE;
+    private int[] besideColors;
+    private Face mainFace, besideFace;
+    private Face.Kind mainKind, besideKind;
+    private boolean besideFaces;
+    private Drift drift = new Drift();
+    private TimeAnimator sliding;
+    /** Boje prate prst; kad se prelazak potvrdi, zavrsava ih obican prelaz boja. */
+    private boolean tinting;
+    private float downX, downY, slideX;
+    /** 0 jos nije jasno, 1 povlaci se u stranu, -1 nije to. */
+    private int sideways = -1;
+    private VelocityTracker tracker;
+    private long movedAt;
+
+    /** Ima li mjesta za korak ulijevo (-1) ili udesno (+1) u spisku. */
+    private boolean neighbor(int step) { return selected + step >= -1 && selected + step < places.length(); }
+
+    /** Vraca true dok prst vuce mjesto u stranu; ostatak ekrana tada ne dobija dodir. */
+    private boolean slideTouch(MotionEvent e) {
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            sideways = 0;
+            downX = e.getX();
+            downY = e.getY();
+            if (tracker == null) tracker = VelocityTracker.obtain();
+            tracker.clear();
+        }
+        if (sideways < 0) return false;
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+            tracker.addMovement(e);
+            movedAt = action == MotionEvent.ACTION_MOVE ? e.getEventTime() : 0;
+        }
+        float dx = e.getX() - downX, dy = e.getY() - downY;
+        boolean animate = ValueAnimator.areAnimatorsEnabled();
+        if (action == MotionEvent.ACTION_MOVE) {
+            if (sideways == 0) {
+                int slop = ViewConfiguration.get(this).getScaledTouchSlop();
+                if (Math.max(Math.abs(dx), Math.abs(dy)) <= slop) return false;
+                if (Math.abs(dx) < 1.2f * Math.abs(dy)) {
+                    sideways = -1;
+                    return false;
+                }
+                sideways = 1;
+                slideX = downX + Math.signum(dx) * slop; // da sadrzaj ne skoci
+                MotionEvent cancel = MotionEvent.obtain(e); // dugme ispod prsta se ne klikne
+                cancel.setAction(MotionEvent.ACTION_CANCEL);
+                super.dispatchTouchEvent(cancel);
+                cancel.recycle();
+                if (animate) startSlide();
+            }
+            if (animate) drift.drag((e.getX() - slideX) / Math.max(1, root.getWidth()));
+            return true;
+        }
+        if (action == MotionEvent.ACTION_DOWN) return false;
+        boolean mine = sideways == 1;
+        sideways = -1; // podignut prst, drugi prst ili prekid
+        if (!mine) return false;
+        if (sliding == null) { // animacije su iskljucene u telefonu
+            int step = dx < 0 ? 1 : -1;
+            if (action == MotionEvent.ACTION_UP && Math.abs(dx) >= dp(64) && neighbor(step)) select(selected + step);
+            return true;
+        }
+        if (action != MotionEvent.ACTION_UP) {
+            drift.drop();
+            return true;
+        }
+        // Podizanje se ne mjeri: prst koji je tek stao inace izgleda kao da ide nazad.
+        tracker.computeCurrentVelocity(1000);
+        boolean stopped = e.getEventTime() - movedAt > 60;
+        int step = drift.release(stopped ? 0 : tracker.getXVelocity() / Math.max(1, root.getWidth()));
+        if (step != 0) turn(step);
+        return true;
+    }
+
+    private void startSlide() {
+        if (fade != null) fade.cancel();
+        tinting = true;
+        if (sliding != null) {
+            drift.grab(neighbor(-1), neighbor(1));
+        } else {
+            stopMotion();
+            drift = new Drift();
+            drift.grab(neighbor(-1), neighbor(1)); // prije start(), koji odmah salje prvi kadar
+            Loaded l = loaded.get(cacheKey(selected));
+            mainKind(!busy && loadedAt != 0 && l != null ? l.forecast : null);
+            sliding = new TimeAnimator();
+            sliding.setTimeListener(new TimeAnimator.TimeListener() {
+                @Override public void onTimeUpdate(TimeAnimator a, long total, long delta) {
+                    slide(delta / 1000f);
+                }
+            });
+            sliding.start();
+        }
+    }
+
+    /** Ikonica izabranog mjesta za vrijeme povlacenja; null dok nema prognoze. */
+    private void mainKind(Forecast f) {
+        mainKind = f == null ? null : kind(f);
+        mainFace = f == null || icons != 0 ? null : new Face(mainKind, true);
+        if (mainFace != null) icon.setImageDrawable(mainFace);
+    }
+
+    private void fillBeside(int index) {
+        beside = index;
+        boolean any = index >= -1 && index < places.length();
+        besideScroll.setVisibility(any ? View.VISIBLE : View.INVISIBLE);
+        besideColors = null;
+        if (!any) return;
+        Loaded l = loaded.get(cacheKey(index));
+        Forecast f = l != null && l.fresh() ? l.forecast : null;
+        int style = chosen(index, "icons");
+        besideKind = f == null ? null : kind(f);
+        besideFaces = style == 0;
+        besideFace = f == null || !besideFaces ? null : new Face(besideKind, true);
+        if (besideFace != null) besideIcon.setImageDrawable(besideFace);
+        else besideIcon.setImageResource(f == null ? R.drawable.ic_loading : icon(f, style));
+        besideTitle.setTextSize(f != null && f.blizzard() ? 36 : 64);
+        besideTitle.setText(f == null ? "…" : f.title(lang));
+        besideSubtitle.setText(f == null ? tr(Text.K.CHECKING) : f.subtitle(lang));
+        besideDetails.setText(f == null ? "" : f.details(lang));
+        besideDetails.setVisibility(f == null ? View.GONE : View.VISIBLE);
+        if (f != null) besideColors = Palette.COLORS[chosen(index, "theme")][f.answer];
+    }
+
+    /** Susjed postaje izabran bez skoka, a dosadasnje mjesto odlazi kao njegov susjed. */
+    private void turn(int step) {
+        tinting = false;
+        select(selected + step);
+        fadeColors(); // boje su ostale na pola puta
+        if (sliding == null) return;
+        drift.turn(step);
+        beside = Integer.MIN_VALUE;
+        slide(0);
+    }
+
+    private void slide(float seconds) {
+        drift.step(seconds);
+        if (drift.calm()) {
+            stopSlide();
+            return;
+        }
+        int next = drift.at == 0 ? beside : selected + (drift.at < 0 ? 1 : -1);
+        if (next != beside) fillBeside(next);
+        float now = SystemClock.uptimeMillis() % 100000 / 1000f;
+        carry(icon, mainFace, mainKind, icons == 0, drift.main, drift.at, now, title, subtitle, details);
+        if (besideScroll.getVisibility() == View.VISIBLE) {
+            carry(besideIcon, besideFace, besideKind, besideFaces, drift.other, drift.beside(), now,
+                    besideTitle, besideSubtitle, besideDetails);
+        }
+        scene.gust(drift.main.bend);
+        if (!tinting) return;
+        int[] home = Palette.COLORS[theme][shownMood];
+        float k = besideColors == null ? 0 : Math.min(1, Math.abs(drift.at));
+        int[] c = new int[2];
+        for (int i = 0; i < 2; i++) { // postepeno, i kad je mjesto uhvaceno usred ranijeg prelaza
+            int to = besideColors == null ? home[i] : Scene.mix(home[i], besideColors[i], k);
+            c[i] = Scene.mix(painted[i], to, 0.5f);
+        }
+        paint(c);
+    }
+
+    private void carry(ImageView v, Face face, Face.Kind kind, boolean faces, Drift.Lean lean, float at, float now,
+                       TextView... texts) {
+        Face.drift(v, kind, faces, lean, at, root.getWidth(), dp(1));
+        if (face != null) face.blow(lean, at, now);
+        for (TextView t : texts) {
+            t.setTranslationX(at * root.getWidth() * 0.6f);
+            t.setAlpha(Face.clamp(1 - 1.5f * Math.abs(at)));
+        }
+    }
+
+    /** Sve na svoje mjesto, i kad se prekine usred kretanja. */
+    private void stopSlide() {
+        if (sliding == null) return;
+        sliding.cancel();
+        sliding = null;
+        drift.drop();
+        sideways = -1;
+        beside = Integer.MIN_VALUE;
+        besideScroll.setVisibility(View.INVISIBLE);
+        scene.gust(0);
+        stopMotion();
+        Loaded l = loaded.get(cacheKey(selected));
+        if (mainFace != null && l != null) icon.setImageResource(icon(l.forecast, icons));
+        mainFace = besideFace = null;
+        if (tinting) paint(Palette.COLORS[theme][shownMood].clone());
+        tinting = false;
+    }
+
+    private void paint(int[] colors) {
+        painted = colors;
+        background.setColors(painted);
+        scene.colors(painted[0], painted[1]);
+    }
+
     @Override protected void onStop() {
+        stopSlide();
         scene.run(false);
         behind.stop();
         // Tek kad aplikacija nije na ekranu, jer neki telefoni tada osvjeze pocetni ekran.
@@ -1024,16 +1235,6 @@ public class MainActivity extends Activity {
         start();
     }
 
-    /** Ulijevo je sljedeci tab (+1), udesno prethodni (-1). */
-    private void swipe(int step) {
-        int next = selected + step;
-        if (next < -1 || next >= places.length()) return;
-        select(next);
-        content.setTranslationX(step * content.getWidth() / 3f);
-        content.setAlpha(0);
-        content.animate().translationX(0).alpha(1).setDuration(180);
-    }
-
     private void refresh() {
         if (busy) return;
         move = FULL;
@@ -1063,7 +1264,6 @@ public class MainActivity extends Activity {
                 pulling = true;
                 MotionEvent cancel = MotionEvent.obtain(e);
                 cancel.setAction(MotionEvent.ACTION_CANCEL);
-                swipes.onTouchEvent(cancel);
                 super.dispatchTouchEvent(cancel);
                 cancel.recycle();
             }
@@ -1084,8 +1284,7 @@ public class MainActivity extends Activity {
 
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         if (pull(e)) return true;
-        // Poslije povlacenja ponisti dodir, da se dugme ispod prsta ne klikne.
-        if (swipes.onTouchEvent(e)) e.setAction(MotionEvent.ACTION_CANCEL);
+        if (slideTouch(e)) return true;
         return super.dispatchTouchEvent(e);
     }
 
@@ -1538,13 +1737,31 @@ public class MainActivity extends Activity {
 
     // ---- Izgled ----
 
-    private void buildUi() {
+    private LinearLayout page() {
         LinearLayout box = new LinearLayout(this);
-        content = box;
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setPadding(dp(24), dp(32), dp(24), dp(120)); // sadrzaj iznad crteza u dnu
         box.setClipChildren(false); // ikonica pri ulasku izlazi iz svog okvira
+        box.setClipToPadding(false); // a pri povlacenju sve ide do ivice ekrana
+        return box;
+    }
+
+    private void buildUi() {
+        LinearLayout box = page();
+        besideIcon = new ImageView(this);
+        box.addView(besideIcon, new LinearLayout.LayoutParams(dp(136), dp(136)));
+        besideTitle = text(box, 64, true, 8);
+        besideSubtitle = text(box, 24, false, 4);
+        besideDetails = text(box, 17, false, 28);
+        besideDetails.setLineSpacing(dp(5), 1);
+        besideScroll = new ScrollView(this);
+        besideScroll.setFillViewport(true);
+        besideScroll.addView(box, new ViewGroup.LayoutParams(-1, -2));
+        besideScroll.setVisibility(View.INVISIBLE);
+        besideScroll.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        box = page();
+        content = box;
         icon = new ImageView(this);
         box.addView(icon, new LinearLayout.LayoutParams(dp(136), dp(136)));
         title = text(box, 64, true, 8);
@@ -1590,6 +1807,7 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.addView(header, new LinearLayout.LayoutParams(-1, -2));
         FrameLayout middle = new FrameLayout(this);
+        middle.addView(besideScroll, new FrameLayout.LayoutParams(-1, -1));
         middle.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         pullIcon = new ImageView(this);
         pullIcon.setImageResource(R.drawable.ic_refresh);
@@ -1641,15 +1859,6 @@ public class MainActivity extends Activity {
         for (View v : new View[]{current, corner, source}) v.setElevation(dp(3));
         readable();
         edgeToEdge();
-        swipes = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
-                if (a == null) return false;
-                float dx = b.getX() - a.getX(), dy = b.getY() - a.getY();
-                if (Math.abs(dx) < dp(64) || Math.abs(dx) < 1.5f * Math.abs(dy)) return false;
-                swipe(dx < 0 ? 1 : -1);
-                return true;
-            }
-        });
     }
 
     // ---- Postavke dolje lijevo ----
@@ -1852,10 +2061,8 @@ public class MainActivity extends Activity {
         fade.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override public void onAnimationUpdate(ValueAnimator a) {
                 float t = a.getAnimatedFraction();
-                painted = new int[]{(Integer) mix.evaluate(t, from[0], to[0]),
-                        (Integer) mix.evaluate(t, from[1], to[1])};
-                background.setColors(painted);
-                scene.colors(painted[0], painted[1]);
+                paint(new int[]{(Integer) mix.evaluate(t, from[0], to[0]),
+                        (Integer) mix.evaluate(t, from[1], to[1])});
             }
         });
         fade.start();
@@ -1882,7 +2089,7 @@ public class MainActivity extends Activity {
     /** Preko crteza tekst dobija sjenku. */
     private void readable() {
         boolean on = sceneStyle != Scene.NONE;
-        for (TextView t : new TextView[]{title, subtitle, details}) {
+        for (TextView t : new TextView[]{title, subtitle, details, besideTitle, besideSubtitle, besideDetails}) {
             t.setShadowLayer(on ? dp(5) : 0, 0, on ? dp(1) : 0, 0x99000000);
         }
     }
@@ -2241,6 +2448,7 @@ public class MainActivity extends Activity {
 
     private void show(int mood, int i, String t, String s, String d) {
         stopMotion();
+        if (sliding != null) mainKind(null); // ako ima prognoze, play() je odmah upisuje
         fadeTo(mood);
         source.setText("");
         source.setVisibility(View.INVISIBLE); // bez teksta nema ni podloge

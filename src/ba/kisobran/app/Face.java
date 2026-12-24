@@ -113,6 +113,200 @@ final class Face extends Drawable {
 
     private static float mix(float a, float b, float k) { return a + (b - a) * k; }
 
+    // ---- Pod prstom ----
+
+    private boolean blown;
+    private float bend, flip, roll;
+
+    /** Vjetar pri povlacenju. Bez vjetra (sve 0) crtez je isti kao obicna ikonica. */
+    void blow(Drift.Lean l, float at, float seconds) {
+        blown = true;
+        bend = l.bend;
+        flip = l.flip;
+        roll = at;
+        t = seconds;
+        invalidateSelf();
+    }
+
+    /** Put ikonice preko ekrana; at je u sirinama ekrana, a kind je null za ikonice bez prognoze. */
+    static void drift(View v, Kind kind, boolean faces, Drift.Lean l, float at, float width, float dp) {
+        still(v);
+        v.setTranslationX(at * width * 0.92f);
+        if (kind == null) return;
+        boolean sun = kind == Kind.SUN, cloud = kind == Kind.CLOUD || kind == Kind.BLIZZARD || (kind == Kind.MAYBE && faces);
+        v.setTranslationY(-Math.abs(at) * (sun ? -26 : cloud ? 18 : 70) * dp);
+        if (faces) return; // lik se savija sam
+        float a = Math.min(1.2f, Math.abs(l.bend));
+        v.setRotation(sun ? at * 150 : cloud ? -10 * l.bend : -28 * l.bend);
+        if (cloud) {
+            v.setScaleX(1 + 0.15f * a);
+            v.setScaleY(1 - 0.1f * a);
+        }
+    }
+
+    /** Kisobran i izvrnut kisobran, lijeva polovina: vrh, pa po tri tacke za luk do ruba i dva do sredine. */
+    private static final float[] DOME = {100, 34, 56, 34, 24, 68, 22, 110, 33, 99, 48, 99, 60, 110, 71, 98, 89, 98, 100, 110},
+            BOWL = {100, 52, 72, 52, 40, 48, 12, 30, 24, 42, 40, 62, 50, 86, 64, 88, 86, 98, 100, 116};
+
+    private void blownUmbrella() {
+        float a = Math.min(1.2f, Math.abs(bend));
+        boolean storm = kind == Kind.THUNDER, cold = kind == Kind.SNOW;
+        if (storm) {
+            c.save();
+            c.translate(-26 * bend, 6 * a);
+            fill(0xFFFDE047);
+            bolt(30);
+            bolt(170);
+            c.restore();
+        }
+        float[][] at = storm ? new float[0][] : cold ? new float[][]{{33, 36, 14}, {167, 36, 14}, {13, 74, 9}, {187, 74, 9}}
+                : new float[][]{{34, 24.8f, 9.9f}, {166, 24.8f, 9.9f}, {12, 62.4f, 7.2f}, {188, 62.4f, 7.2f}};
+        for (int i = 0; i < at.length; i++) {
+            float x = at[i][0] - bend * (26 + 4 * i), y = at[i][1] + 6 * a;
+            if (cold) flake(x, y, at[i][2], -80 * bend, 0xFFE0F2FE);
+            else slanted(x, y, at[i][2], i < 2 ? 0xFF7DD3FC : SKY, 43 * bend, 1 + 0.45f * a);
+        }
+        c.save();
+        c.translate(100 + 6 * bend, 172);
+        c.rotate(-28.6f * bend);
+        c.scale(1 - 0.07f * a, 1 + 0.07f * a);
+        c.translate(-100, -172);
+        stroke(9, 0xFFF8FAFC);
+        c.drawLine(100, mix(34, 62, flip), 100, mix(20, 44, flip), paint);
+        path.reset();
+        path.moveTo(100, 100);
+        path.lineTo(100, 160);
+        box.set(72, 146, 100, 174);
+        path.arcTo(box, 0, 180);
+        c.drawPath(path, paint);
+        float[] m = new float[DOME.length];
+        for (int i = 0; i < m.length; i++) m[i] = mix(DOME[i], BOWL[i], flip);
+        path.reset();
+        path.moveTo(m[0], m[1]);
+        for (int i = 2; i < 20; i += 6) path.cubicTo(m[i], m[i + 1], m[i + 2], m[i + 3], m[i + 4], m[i + 5]);
+        for (int i = 16; i > 0; i -= 6) {
+            path.cubicTo(200 - m[i], m[i + 1], 200 - m[i - 2], m[i - 1], 200 - m[i - 4], m[i - 3]);
+        }
+        path.close();
+        fill(YELLOW);
+        c.drawPath(path, paint);
+        if (flip > 0.05f) { // zice se vide tek kad se izvrne
+            alpha = clamp(flip);
+            for (int side = -1; side < 2; side += 2) {
+                path.reset();
+                path.moveTo(100 + side * 50, 86);
+                path.quadTo(100 + side * 46, 66, 100 + side * 50, 50);
+                stroke(4, 0xFFE09F1F);
+                c.drawPath(path, paint);
+                stroke(6, 0xFFF8FAFC);
+                c.drawLine(100 + side * 88, 30, 100 + side * 94, 22, paint);
+            }
+            alpha = 1;
+        }
+        float x = 8 * bend, y = 72 + 2 * flip, r = 5.5f + 2.2f * clamp(1.2f * a - 0.3f);
+        eye(82 + x, y, 1, r);
+        eye(118 + x, y, 1, r);
+        alpha = 0.65f;
+        fill(0xFFFF7A7A);
+        oval(68 + 0.7f * x, y + 10, 7, 4.5f);
+        oval(132 + 0.7f * x, y + 10, 7, 4.5f);
+        alpha = 1;
+        if (a > 0.42f) {
+            fill(DARK);
+            oval(100 + x, y + 15, 4.5f + 2 * a, (3 + 5 * a) * (1 - 0.25f * flip));
+        } else {
+            curve(5, 91 + x, y + 10, 100 + x, y + 20, 109 + x, y + 10);
+        }
+        c.restore();
+    }
+
+    private void blownCloud() {
+        float a = Math.min(1.25f, Math.abs(bend)), side = Math.signum(bend);
+        boolean angry = kind == Kind.BLIZZARD;
+        if (angry) c.translate(0, -32);
+        for (int i = 0; i < 4; i++) { // oblacici koji ostaju iza njega
+            float k = (t * 1.6f + i * 0.25f) % 1, r = (12 - 2 * i) * (1 - k / 2);
+            alpha = 0.9f * clamp(1.5f * a - 0.35f) * (1 - k);
+            if (alpha <= 0) continue;
+            fill(WHITE);
+            oval(100 - side * (78 + 56 * k), 104 + i % 2 * 30 - 6 * i + 8 * (float) Math.sin(i * 3), r, r);
+        }
+        alpha = 1;
+        if (kind == Kind.MAYBE) slanted(100 - 40 * bend, 157.6f - 4 * a, 10.8f, 0xFF7DD3FC, 54 * bend, 1 + 0.6f * a);
+        c.save();
+        c.translate(100, 146);
+        c.skew(0.34f * bend, 0);
+        c.scale(1 + 0.17f * a, 1 - 0.13f * a);
+        c.translate(-100, -146);
+        puff();
+        float x = 13 * bend, r = 5.5f + 1.6f * a, up = 7 * clamp(1.6f * a);
+        eye(82 + x, 102, 1, r);
+        eye(120 + x, 102, 1, r);
+        if (angry) {
+            stroke(5, DARK);
+            c.drawLine(74 + x, 90, 90 + x, 94, paint);
+            c.drawLine(128 + x, 90, 112 + x, 94, paint);
+        } else {
+            curve(5, 74 + x, 87 - up, 82 + x, 82 - up, 90 + x, 87 - up);
+            c.drawLine(112 + x, 84 - up, 128 + x, 90 - up, paint);
+        }
+        if (a > 0.55f) {
+            fill(DARK);
+            oval(103 + x, 122, 7 + 2 * a, 5 + 5 * a);
+        } else if (angry) {
+            curve(5, 94 + x, 122, 101 + x, 115, 108 + x, 122);
+        } else {
+            float shiver = 2.2f * a * (float) Math.sin(t * 34);
+            path.reset();
+            path.moveTo(92 + x, 122 + shiver);
+            path.quadTo(99 + x, 116 - shiver, 105 + x, 121);
+            path.quadTo(111 + x, 126 + shiver, 118 + x, 119 - shiver);
+            stroke(5, DARK);
+            c.drawPath(path, paint);
+        }
+        c.restore();
+        if (!angry) return;
+        stroke(9, SKY); // vjetar i pahulje kasne za oblakom
+        c.drawLine(18 - 18 * bend - 10 * a, 172, 112 - 18 * bend + 10 * a, 172, paint);
+        c.drawLine(34 - 34 * bend - 10 * a, 196, 146 - 34 * bend + 10 * a, 196, paint);
+        flake(140 - 26 * bend, 172, 13, -120 * bend, SNOW_WHITE);
+        flake(172 - 40 * bend, 192, 11, -120 * bend, SNOW_WHITE);
+        flake(178 - 34 * bend, 158, 9, -120 * bend, SNOW_WHITE);
+    }
+
+    private void blownSun() {
+        float a = Math.min(1.2f, Math.abs(bend)), low = clamp(1.3f * a - 0.15f), x = 7 * bend;
+        c.save();
+        c.rotate(150 * roll, 100, 100);
+        stroke(11, 0xFFFFD666);
+        for (int i = 0; i < 12; i++) {
+            c.drawLine(162, 100, 182, 100, paint);
+            c.rotate(30, 100, 100);
+        }
+        c.restore();
+        fill(YELLOW);
+        oval(100, 100, 50 * (1 + 0.07f * a), 50 * (1 - 0.06f * a));
+        if (low > 0.05f) {
+            eye(78 + x, mix(94, 81, low), 1, 5.5f);
+            eye(122 + x, mix(94, 81, low), 1, 5.5f);
+        }
+        curve(5, 82 + x, 122 + 7 * low, 100 + x, 140 + 3 * low, 118 + x, 122 + 7 * low);
+        c.save();
+        c.translate(-9 * bend, 15 * low);
+        c.rotate(11.5f * bend, 100, 86);
+        glasses();
+        c.restore();
+    }
+
+    /** Kap nakosena oko svoje sredine i razvucena. */
+    private void slanted(float x, float y, float r, int color, float turn, float stretch) {
+        c.save();
+        c.rotate(turn, x, y + 1.5f * r);
+        c.scale(1 / (float) Math.sqrt(stretch), stretch, x, y + 1.5f * r);
+        drop(x, y, r, color);
+        c.restore();
+    }
+
     // ---- Crtanje ----
 
     @Override public void draw(Canvas canvas) {
@@ -123,6 +317,13 @@ final class Face extends Drawable {
         float unit = getBounds().width() / 212f;
         c.scale(unit, unit);
         c.translate(6, 6);
+        if (blown) {
+            if (kind == Kind.SUN) blownSun();
+            else if (kind == Kind.CLOUD || kind == Kind.MAYBE || kind == Kind.BLIZZARD) blownCloud();
+            else blownUmbrella();
+            c.restore();
+            return;
+        }
         switch (kind) {
             case SUN: sun(); break;
             case CLOUD: cloud(false); break;
@@ -155,6 +356,11 @@ final class Face extends Drawable {
         c.save();
         c.translate(0, 14 * low);
         c.rotate(-4 * low, 100, 86);
+        glasses();
+        c.restore();
+    }
+
+    private void glasses() {
         stroke(6, DARK);
         c.drawLine(58, 86, 142, 86, paint);
         fill(DARK);
@@ -173,7 +379,6 @@ final class Face extends Drawable {
         c.drawLine(69, 92, 77, 92, paint);
         c.drawLine(113, 92, 121, 92, paint);
         alpha = 1;
-        c.restore();
     }
 
     private void puff() {

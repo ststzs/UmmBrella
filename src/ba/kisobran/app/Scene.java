@@ -100,6 +100,15 @@ final class Scene extends Drawable {
         invalidateSelf();
     }
 
+    private float gust;
+
+    /** Povlacenje ekrana nakosi kisu i snijeg; 0 je bez vjetra. */
+    void gust(float side) {
+        if (gust == side) return;
+        gust = side;
+        invalidateSelf();
+    }
+
     private float walk = 0.55f;
 
     /** Gdje prolaznik krece, kao dio sirine; negativno znaci da ga nema. */
@@ -310,7 +319,7 @@ final class Scene extends Drawable {
         if (rain <= 0) return;
         int n = Math.round((30 + 70 * rain) * Math.min(1.6f, w * h / (332 * 750f)));
         if (lines.length < n * 4) lines = new float[n * 4];
-        float slope = 0.12f + 0.3f * wind, tall = h + 100;
+        float slope = 0.12f + 0.3f * wind - 0.5f * gust, tall = h + 100;
         for (int zone = 0; zone < 2; zone++) {
             int k = 0;
             for (int i = 0; i < n; i++) {
@@ -333,7 +342,7 @@ final class Scene extends Drawable {
         for (int i = 0; i < n; i++) {
             float z = 0.35f + rnd(i) * 0.65f;
             float y = mod(rnd(i + 99) * (h + 60) + t * (28 + 50 * z) * (1 + wind), h + 60) - 20;
-            float x = mod(rnd(i + 50) * (w + 20) + 12 * sin(t * 1.1f + i) - t * 120 * wind * z, w + 20) - 10;
+            float x = mod(rnd(i + 50) * (w + 20) + 12 * sin(t * 1.1f + i) - t * 120 * wind * z + gust * y * 0.3f, w + 20) - 10;
             fill(Color.WHITE, 0.85f * z * quiet(y) * fresh);
             c.drawCircle(x, y, 3.2f * z, paint);
         }
