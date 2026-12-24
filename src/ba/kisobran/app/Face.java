@@ -52,6 +52,19 @@ final class Face extends Drawable {
     /** Dok govori: otvorenost usta od 0 do 1, i treptanje. */
     private float mouth, lids = 1;
 
+    /** Za obavjestenja: uvece spava, a zaboravljen je tuzan. */
+    boolean asleep, sad;
+    private float drip, tear;
+
+    /** Mirna ikonica u krugu od 0 do 1: trepne jednom, a kapi se spuste i vrate. */
+    void idle(float part) {
+        mouth = 0;
+        lids = asleep || part > 0.8f && part < 0.88f ? 0 : 1;
+        drip = 5 - 5 * (float) Math.cos(part * Math.PI * 4);
+        tear = part;
+        blow(new Drift.Lean(), 0, 0);
+    }
+
     /** Mirna ikonica koja izgovara; sa 0 i otvorenim ocima ista je kao rest(). */
     void speak(float open, float seconds) {
         mouth = open;
@@ -255,8 +268,8 @@ final class Face extends Drawable {
         float[][] at = storm ? new float[0][] : cold ? new float[][]{{33, 36, 14}, {167, 36, 14}, {13, 74, 9}, {187, 74, 9}}
                 : gale ? new float[][]{{58, 2, 9}, {142, 2, 9}, {14, 84, 7}, {186, 84, 7}}
                 : new float[][]{{34, 24.8f, 9.9f}, {166, 24.8f, 9.9f}, {12, 62.4f, 7.2f}, {188, 62.4f, 7.2f}};
-        for (int i = 0; i < at.length; i++) {
-            float x = at[i][0] - bend * (26 + 4 * i), y = at[i][1] + 6 * a;
+        for (int i = 0; i < at.length && !asleep && !sad; i++) {
+            float x = at[i][0] - bend * (26 + 4 * i), y = at[i][1] + 6 * a + drip;
             if (cold) flake(x, y, at[i][2], -80 * bend, 0xFFE0F2FE);
             else slanted(x, y, at[i][2], i < 2 ? 0xFF7DD3FC : SKY, 43 * bend, 1 + 0.45f * a);
         }
@@ -313,6 +326,13 @@ final class Face extends Drawable {
                 tall = Math.max(5, tall) + 4 * mouth;
             }
             oval(100 + x, y + 15, w, tall);
+        } else if (sad) {
+            curve(5, 91, y + 17, 100, y + 8, 109, y + 17);
+            curve(4.5f, 72, 62, 78, 59, 84, 57);
+            curve(4.5f, 116, 57, 122, 59, 128, 62);
+            alpha = clamp(3 * (float) Math.sin(tear * Math.PI));
+            drop(127, 78 + 30 * tear, 5.5f, 0xFF7DD3FC);
+            alpha = 1;
         } else {
             mouth(5, 91 - 3 * laugh + x, y + 10, 100 + x, y + 20 + 7 * laugh, 109 + 3 * laugh + x, y + 10, 17);
         }

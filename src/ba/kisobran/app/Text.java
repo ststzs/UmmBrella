@@ -31,7 +31,8 @@ final class Text {
         RAINCOAT, TOO_WINDY, FORGET, FORGET_INFO, FORGET_TEXT, EVENING, EVENING_INFO, TOMORROW_AT, UV, FESTIVE, FESTIVE_INFO, SHARE,
         GUESS, RIGHT, WRONG, ACCURACY, ALL_PLACES, REPORT, REPORT_INFO, REPORT_HINT, SENT_WITH, WITH_PLACE, SEND, SENDING, SENT, SEND_FAILED, WHATS_NEW,
         GLASS, PLACE_NAME, SOURCE_NAME, FINE_TUNE, PHONE_LANGUAGE,
-        FACTS, FACTS_INFO
+        FACTS, FACTS_INFO,
+        ARRIVES, HEY, HAVE_IT, IN_HOUR, OKAY, WEAR_RAINCOAT, GUSTS, TOMORROW_NEED, FANCY, FANCY_INFO
     }
 
     static final String DEFAULT = "en";
@@ -143,7 +144,9 @@ final class Text {
             "Not sent. Check your internet and try again",
             "What's new",
             "Liquid glass frame", "Place name", "Forecast source", "Details", "Phone language",
-            "Fun facts", "Tap the character three times and it tells you something about umbrellas"
+            "Fun facts", "Tap the character three times and it tells you something about umbrellas",
+            "%s around %s", "Hey, what about me?", "I have it", "Remind me in 1 h", "OK",
+            "Wear a raincoat", "km/h wind gusts", "You'll need an umbrella tomorrow", "Notifications with characters", "Pictures, buttons and a countdown to the rain"
         },
         { // sr
             "DA", "MOŽDA", "NE", "Ponesi kišobran", "Pada snijeg, ponesi kišobran",
@@ -222,7 +225,9 @@ final class Text {
             "Nije poslano. Provjeri internet pa pokušaj ponovo",
             "Šta je novo",
             "Liquid glass okvir", "Naziv mjesta", "Izvor prognoze", "Detalji", "Jezik telefona",
-            "Zanimljivosti", "Dodirni lika tri puta i ispričaće ti nešto o kišobranima"
+            "Zanimljivosti", "Dodirni lika tri puta i ispričaće ti nešto o kišobranima",
+            "%s stiže oko %s", "Ej, a ja?", "Imam ga", "Podsjeti za 1 h", "U redu",
+            "Obuci kabanicu", "km/h udari vjetra", "Sutra će ti trebati kišobran", "Obavještenja sa likovima", "Slike, dugmad i odbrojavanje do kiše"
         },
         { // ro
             "DA", "POATE", "NU", "Ia umbrela", "Va ninge, ia umbrela",
@@ -301,7 +306,9 @@ final class Text {
             "Netrimis. Verifică internetul și încearcă din nou",
             "Ce e nou",
             "Cadru liquid glass", "Numele locului", "Sursa prognozei", "Detalii", "Limba telefonului",
-            "Curiozități", "Atinge personajul de trei ori și îți spune ceva despre umbrele"
+            "Curiozități", "Atinge personajul de trei ori și îți spune ceva despre umbrele",
+            "%s în jur de %s", "Hei, și eu?", "O am", "Amintește-mi în 1 h", "OK",
+            "Ia pelerina", "km/h rafale de vânt", "Mâine o să ai nevoie de umbrelă", "Notificări cu personaje", "Imagini, butoane și numărătoare inversă până la ploaie"
         },
         { // zh
             "要", "可能", "不用", "带上雨伞", "会下雪，带上雨伞",
@@ -380,7 +387,9 @@ final class Text {
             "未能发送。请检查网络后重试",
             "新功能",
             "液态玻璃边框", "地点名称", "预报来源", "细节", "手机语言",
-            "趣味小知识", "点三下小角色，它会给你讲讲雨伞的趣事"
+            "趣味小知识", "点三下小角色，它会给你讲讲雨伞的趣事",
+            "%s，约%s开始", "喂，别丢下我！", "带着呢", "1小时后提醒", "好",
+            "穿上雨衣", "公里/小时阵风", "明天需要带伞", "卡通角色通知", "图片、按钮和下雨倒计时"
         },
         { // zh-TW
             "要", "也許", "不用", "帶把傘", "會下雪，帶把傘",
@@ -459,7 +468,9 @@ final class Text {
             "未能傳送。請檢查網路後再試一次",
             "新功能",
             "液態玻璃邊框", "地點名稱", "預報來源", "細節", "手機語言",
-            "趣味小知識", "點三下小角色，它會跟你說說雨傘的趣事"
+            "趣味小知識", "點三下小角色，它會跟你說說雨傘的趣事",
+            "%s，約%s開始", "喂，別丟下我！", "帶著呢", "1小時後提醒", "好",
+            "穿上雨衣", "公里/小時陣風", "明天需要帶傘", "卡通角色通知", "圖片、按鈕和下雨倒數計時"
         },
         { // hi
             "हाँ", "शायद", "नहीं", "छाता ले जाएँ", "बर्फ़ गिरेगी, छाता ले जाएँ",
@@ -538,7 +549,9 @@ final class Text {
             "नहीं भेजा गया। इंटरनेट जाँचें और फिर कोशिश करें",
             "नया क्या है",
             "लिक्विड ग्लास फ़्रेम", "जगह का नाम", "पूर्वानुमान का स्रोत", "विवरण", "फ़ोन की भाषा",
-            "मज़ेदार बातें", "पात्र को तीन बार छुओ और वह छातों के बारे में कुछ बताएगा"
+            "मज़ेदार बातें", "पात्र को तीन बार छुओ और वह छातों के बारे में कुछ बताएगा",
+            "%s करीब %s बजे", "अरे, और मैं?", "मेरे पास है", "1 घंटे बाद याद दिलाएँ", "ठीक है",
+            "रेनकोट पहनें", "किमी/घंटा हवा के झोंके", "कल छाते की ज़रूरत पड़ेगी", "किरदारों वाली सूचनाएँ", "तस्वीरें, बटन और बारिश तक उलटी गिनती"
         },
         { // es
             "SÍ", "QUIZÁS", "NO", "Lleva paraguas", "Va a nevar, lleva paraguas",
@@ -617,7 +630,9 @@ final class Text {
             "No se ha enviado. Revisa tu conexión a internet e inténtalo de nuevo",
             "Novedades",
             "Marco liquid glass", "Nombre del lugar", "Fuente del pronóstico", "Detalles", "Idioma del teléfono",
-            "Curiosidades", "Toca el personaje tres veces y te contará algo sobre paraguas"
+            "Curiosidades", "Toca el personaje tres veces y te contará algo sobre paraguas",
+            "%s hacia las %s", "¡Eh! ¿Y yo?", "Lo tengo", "Recordar en 1 h", "Vale",
+            "Ponte el impermeable", "km/h rachas de viento", "Mañana necesitarás paraguas", "Notificaciones con personajes", "Imágenes, botones y cuenta atrás hasta la lluvia"
         },
         { // ar
             "نعم", "ربما", "لا", "خذ مظلة", "ستتساقط الثلوج، خذ مظلة",
@@ -696,7 +711,9 @@ final class Text {
             "لم يتم الإرسال. تحقق من الإنترنت وحاول مرة أخرى",
             "ما الجديد",
             "إطار الزجاج السائل", "اسم المكان", "مصدر التوقعات", "التفاصيل", "لغة الهاتف",
-            "معلومات طريفة", "المس الشخصية ثلاث مرات لتخبرك شيئًا عن المظلات"
+            "معلومات طريفة", "المس الشخصية ثلاث مرات لتخبرك شيئًا عن المظلات",
+            "%s نحو الساعة %s", "وماذا عني؟", "إنها معي", "ذكّرني بعد ساعة", "حسنًا",
+            "ارتدِ معطف المطر", "كم/س هبات الرياح", "ستحتاج إلى مظلة غدًا", "إشعارات مع الشخصيات", "صور وأزرار وعد تنازلي حتى المطر"
         },
         { // fr
             "OUI", "PEUT-ÊTRE", "NON", "Prends un parapluie", "Il va neiger, prends un parapluie",
@@ -775,7 +792,9 @@ final class Text {
             "Non envoyé. Vérifie ta connexion internet et réessaie",
             "Nouveautés",
             "Cadre liquid glass", "Nom du lieu", "Source des prévisions", "Détails", "Langue du téléphone",
-            "Le savais-tu ?", "Touche le personnage trois fois et il te parlera des parapluies"
+            "Le savais-tu ?", "Touche le personnage trois fois et il te parlera des parapluies",
+            "%s vers %s", "Hé, et moi ?", "Je l'ai", "Rappel dans 1 h", "OK",
+            "Mets un imperméable", "km/h en rafales", "Demain, il te faudra un parapluie", "Notifications avec personnages", "Images, boutons et compte à rebours avant la pluie"
         },
         { // pt
             "SIM", "TALVEZ", "NÃO", "Leve um guarda-chuva", "Vai nevar, leve um guarda-chuva",
@@ -854,7 +873,9 @@ final class Text {
             "Não enviado. Verifique a internet e tente de novo",
             "Novidades",
             "Moldura liquid glass", "Nome do local", "Fonte da previsão", "Detalhes", "Idioma do celular",
-            "Curiosidades", "Toque no personagem três vezes e ele conta algo sobre guarda-chuvas"
+            "Curiosidades", "Toque no personagem três vezes e ele conta algo sobre guarda-chuvas",
+            "%s por volta das %s", "Ei, e eu?", "Estou com ele", "Lembrar em 1 h", "OK",
+            "Vista a capa de chuva", "km/h rajadas de vento", "Amanhã você vai precisar de guarda-chuva", "Notificações com personagens", "Imagens, botões e contagem regressiva até a chuva"
         },
         { // ru
             "ДА", "ВОЗМОЖНО", "НЕТ", "Возьми зонт", "Будет снег, возьми зонт",
@@ -933,7 +954,9 @@ final class Text {
             "Не отправлено. Проверь интернет и попробуй снова",
             "Что нового",
             "Рамка «жидкое стекло»", "Название места", "Источник прогноза", "Детали", "Язык телефона",
-            "Интересные факты", "Коснись персонажа три раза, и он расскажет что-нибудь о зонтах"
+            "Интересные факты", "Коснись персонажа три раза, и он расскажет что-нибудь о зонтах",
+            "%s около %s", "Эй, а я?", "Он со мной", "Напомнить через 1 ч", "Хорошо",
+            "Надень дождевик", "км/ч порывы ветра", "Завтра понадобится зонт", "Уведомления с персонажами", "Картинки, кнопки и обратный отсчёт до дождя"
         },
         { // de
             "JA", "VIELLEICHT", "NEIN", "Nimm einen Regenschirm mit", "Es schneit, nimm einen Schirm mit",
@@ -1012,7 +1035,9 @@ final class Text {
             "Nicht gesendet. Prüfe dein Internet und versuche es erneut",
             "Was ist neu",
             "Liquid-Glass-Rahmen", "Ortsname", "Quelle der Vorhersage", "Details", "Sprache des Telefons",
-            "Wusstest du?", "Tippe die Figur dreimal an und sie erzählt dir etwas über Schirme"
+            "Wusstest du?", "Tippe die Figur dreimal an und sie erzählt dir etwas über Schirme",
+            "%s gegen %s", "He, und ich?", "Hab ihn", "In 1 Std. erinnern", "OK",
+            "Zieh eine Regenjacke an", "km/h Windböen", "Morgen brauchst du einen Schirm", "Benachrichtigungen mit Figuren", "Bilder, Tasten und Countdown bis zum Regen"
         },
         { // it
             "SÌ", "FORSE", "NO", "Prendi l'ombrello", "Nevicherà, prendi l'ombrello",
@@ -1091,7 +1116,9 @@ final class Text {
             "Non inviato. Controlla la connessione a internet e riprova",
             "Novità",
             "Cornice liquid glass", "Nome del luogo", "Fonte delle previsioni", "Dettagli", "Lingua del telefono",
-            "Curiosità", "Tocca il personaggio tre volte e ti racconta qualcosa sugli ombrelli"
+            "Curiosità", "Tocca il personaggio tre volte e ti racconta qualcosa sugli ombrelli",
+            "%s verso le %s", "Ehi, e io?", "Ce l'ho", "Ricorda tra 1 h", "OK",
+            "Metti l'impermeabile", "km/h raffiche di vento", "Domani ti servirà l'ombrello", "Notifiche con personaggi", "Immagini, pulsanti e conto alla rovescia per la pioggia"
         },
         { // kk
             "ИӘ", "МҮМКІН", "ЖОҚ", "Қолшатыр ал", "Қар жауады, қолшатыр ал",
@@ -1170,7 +1197,9 @@ final class Text {
             "Жіберілмеді. Интернетті тексеріп, қайталап көр",
             "Не жаңа",
             "Сұйық шыны жиегі", "Орын атауы", "Болжам көзі", "Егжей", "Телефон тілі",
-            "Қызықты деректер", "Кейіпкерді үш рет түрт, ол қолшатыр туралы бірдеңе айтады"
+            "Қызықты деректер", "Кейіпкерді үш рет түрт, ол қолшатыр туралы бірдеңе айтады",
+            "%s шамамен %s", "Әй, мен ше?", "Өзімде", "1 сағаттан кейін", "Жарайды",
+            "Плащ ки", "км/сағ жел екпіні", "Ертең қолшатыр керек болады", "Кейіпкерлі хабарландырулар", "Суреттер, түймелер және жаңбырға дейінгі кері санақ"
         }
     };
 
@@ -1193,6 +1222,12 @@ final class Text {
     static String during(String lang, K state, int from, int to) {
         String hours = String.format(Locale.ROOT, "%02d:00–%02d:00", from, to);
         return get(lang, state) + " · " + (lang.equals("ar") ? "\u2068" + hours + "\u2069" : hours);
+    }
+
+    /** Dva dijela iste recenice, npr. "DA, ponesi kišobran". */
+    static String join(String lang, String a, String b) {
+        if (lang.startsWith("zh")) return a + "，" + b;
+        return a + (lang.equals("ar") ? "، " : ", ") + b.substring(0, 1).toLowerCase(Locale.ROOT) + b.substring(1);
     }
 
     /** Decimalni zarez ili tacka. */

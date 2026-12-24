@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.3
+
+### New
+
+- **Notifications with characters**: a small character when closed, a full picture when you expand it. There are six kinds: today, sudden change, the evening before, don't forget your umbrella, several places and strong wind
+- The pictures move gently on Android 12 and newer
+- Buttons right in the notification: By hours, Share, Remind me in 1 h, I have it
+- When rain is up to three hours away, the notification counts down to it
+- Several places now come in one notification instead of one for each
+- Prefer the simple ones? Turn off "Notifications with characters" in the notification settings
+
 ## 3.2
 
 ### New

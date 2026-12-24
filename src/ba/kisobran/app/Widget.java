@@ -143,7 +143,7 @@ public class Widget extends AppWidgetProvider {
         e.commit();
     }
 
-    private static Forecast known(Context c, String k) {
+    static Forecast known(Context c, String k) {
         Forecast f = Forecast.load(store(c).getString("f" + k, ""));
         return f != null && f.current(store(c).getLong("at" + k, 0), System.currentTimeMillis()) ? f : null;
     }

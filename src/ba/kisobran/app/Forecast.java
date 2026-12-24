@@ -38,6 +38,13 @@ public final class Forecast {
     Forecast otherwise;
     boolean tomorrow;
     double maxUv;
+    /** Najjaci udar vjetra dok pada; 0 u prognozi sacuvanoj za widget. */
+    private double storm;
+
+    double gust() { return storm; }
+
+    /** Kad pocinju padavine, u sekundama. */
+    long starts() { return dayEnd - 86400L + fromHour * 3600L; }
     /** Svi sati; nema ih u prognozi sacuvanoj za widget. */
     Hours hours;
 
@@ -187,6 +194,7 @@ public final class Forecast {
         f.hours = all;
         f.out = out;
         f.maxUv = uv;
+        f.storm = storm;
         f.raincoat = answer == YES && rain && storm >= 60 && !f.blizzard();
         if (out != null && answer == NO) {
             Forecast whole = evaluate(all, now, null);
@@ -317,7 +325,7 @@ public final class Forecast {
         return also == null ? s : s + "\n" + Text.during(lang, also.text(), alsoFrom, alsoTo);
     }
 
-    private String temperature(String lang) {
+    String temperature(String lang) {
         long lo = Math.round(minTemp), hi = Math.round(maxTemp);
         return lo == hi ? "" + lo : Text.get(lang, Text.K.RANGE, lo, hi);
     }

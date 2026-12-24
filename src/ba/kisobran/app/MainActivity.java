@@ -138,7 +138,10 @@ public class MainActivity extends Activity {
         askedPermission = state != null && state.getBoolean("asked");
         lang = Reminder.lang(this); // prije svega sto pise u postavke
         loadPlaces();
-        if (state == null) selected = asked(getIntent());
+        if (state == null) {
+            selected = asked(getIntent());
+            todo = getIntent().getStringExtra(TODO);
+        }
         look(selected);
         font = Font.valid(prefs.getInt("font", 0), lang);
         scene = new Scene(sceneStyle, 0.3f);
@@ -163,8 +166,35 @@ public class MainActivity extends Activity {
         return selected; // mjesto je u medjuvremenu uklonjeno
     }
 
+    static final String TODO = "todo";
+    /** Prozor koji je trazen dugmetom u obavjestenju; otvara se cim ima prognoze. */
+    private String todo;
+
+    private void todo() {
+        if (todo == null || shown() == null || panel != null || !opened()) return;
+        String what = todo;
+        todo = null;
+        if (what.equals("share")) share();
+        else openHours(what.equals("tomorrow"));
+    }
+
+    /** Dok se bira jezik ili dok aplikacija nije na ekranu ne otvara se nista. */
+    private boolean opened() { return !prefs.getBoolean("pickLanguage", false) && resumed; }
+
+    private boolean resumed;
+
+    @Override protected void onPause() {
+        super.onPause();
+        resumed = false;
+    }
+
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        todo = intent.getStringExtra(TODO);
+        if (todo != null) {
+            if (menu != null) menu.dismiss();
+            if (panel != null) panel.dismiss();
+        }
         int index = asked(intent);
         if (index == selected) return;
         if (menu != null) menu.dismiss();
@@ -192,6 +222,10 @@ public class MainActivity extends Activity {
         updater.resumed();
         checkUpdate();
         if (panelFill != null) panelFill.run();
+        resumed = true;
+        if (todo != null) ui.post(new Runnable() { // tek kad se zatvori prozor koji je bio otvoren
+            @Override public void run() { todo(); }
+        });
         news();
     }
 
@@ -495,6 +529,13 @@ public class MainActivity extends Activity {
         Loaded l = shown();
         if (l != null) still(icon, l.forecast, icons);
     }
+
+    /** Lik ili ikonica za tu prognozu, i van aplikacije. */
+    static Drawable character(Context c, Forecast f, int style) {
+        return style == 0 ? new Face(kind(f), true) : c.getDrawable(icon(f, style)).mutate();
+    }
+
+    static int icon(int answer, int style) { return ICONS[style][answer]; }
 
     private static Face.Kind kind(Forecast f) {
         if (f.raincoat) return Face.Kind.GALE;
@@ -996,6 +1037,9 @@ public class MainActivity extends Activity {
         source.setText(tr(Text.K.SOURCE, f.source));
         source.setVisibility(View.VISIBLE);
         play(f);
+        ui.post(new Runnable() {
+            @Override public void run() { todo(); }
+        });
     }
 
     /** U pozadini ucita ostala mjesta; greske se zanemaruju, ucitace se kad se otvore. */
@@ -1216,15 +1260,27 @@ public class MainActivity extends Activity {
                 Reminder.forgetAt(this), new Timed() {
                     @Override public void set(boolean on, int minutes) { Reminder.setForget(MainActivity.this, on, minutes); }
                 }));
+        rest.add(toggle(body, ICONS[icons][Forecast.YES], tr(Text.K.FANCY), tr(Text.K.FANCY_INFO), Notices.fancy(this),
+                new Toggled() {
+                    @Override public void set(boolean on) { Reminder.setFancy(MainActivity.this, on); }
+                }));
         int chosen = Reminder.here(this) ? 1 : 0;
         for (int i = 0; i < places.length(); i++) if (places.optJSONObject(i).optBoolean("notify", true)) chosen++;
         rest.add(choice(body, R.drawable.ic_place, Text.K.CHOOSE_PLACES, Text.K.PLACES_INFO,
                 chosen + "/" + (places.length() + 1), new View.OnClickListener() {
                     @Override public void onClick(View v) { choosePlaces(); }
                 }));
-        rest.add(choice(body, R.drawable.ic_send, Text.K.TRY_NOW, Text.K.TRY_INFO, "", new View.OnClickListener() {
+        View attempt = choice(body, R.drawable.ic_send, Text.K.TRY_NOW, Text.K.TRY_INFO, "", new View.OnClickListener() {
             @Override public void onClick(View v) { Reminder.test(MainActivity.this); }
-        }));
+        });
+        attempt.setOnLongClickListener(new View.OnLongClickListener() { // redom svih sest vrsta, sa izmisljenim vremenom
+            @Override public boolean onLongClick(View v) {
+                Reminder.sample(MainActivity.this, sample);
+                sample = (sample + 1) % 6;
+                return true;
+            }
+        });
+        rest.add(attempt);
         if (!getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())) {
             rest.add(choice(body, R.drawable.ic_battery, Text.K.BACKGROUND, Text.K.BACKGROUND_INFO, "",
                     new View.OnClickListener() {
@@ -1233,6 +1289,8 @@ public class MainActivity extends Activity {
         }
         for (View v : rest) usable(v, Reminder.enabled(this));
     }
+
+    private int sample;
 
     private interface Timed { void set(boolean on, int minutes); }
 
@@ -1383,7 +1441,9 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    private void openHours() {
+    private void openHours() { openHours(false); }
+
+    private void openHours(boolean next) {
         final Loaded l = shown();
         if (l == null) return;
         LinearLayout body = openPanel(R.drawable.ic_clock, Text.K.HOURS, true, null);
@@ -1393,25 +1453,25 @@ public class MainActivity extends Activity {
         day.setOrientation(LinearLayout.VERTICAL);
         final Forecast tomorrow = l.forecast.next(Reminder.outing(this));
         for (int i = 0; i < 2; i++) {
-            final boolean next = i == 1;
+            final boolean second = i == 1;
             TextView t = new TextView(this);
-            t.setText(tr(next ? Text.K.TOMORROW : Text.K.TODAY));
+            t.setText(tr(second ? Text.K.TOMORROW : Text.K.TODAY));
             t.setTextSize(16);
             t.setTextColor(Color.WHITE);
             t.setTypeface(font(true));
             t.setGravity(Gravity.CENTER);
             t.setMinHeight(dp(44));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-            if (next) lp.setMarginStart(dp(8));
+            if (second) lp.setMarginStart(dp(8));
             tabs.addView(t, lp);
-            usable(t, !next || tomorrow != null);
+            usable(t, !second || tomorrow != null);
             t.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { fillDay(tabs, day, next ? tomorrow : l.forecast); }
+                @Override public void onClick(View v) { fillDay(tabs, day, second ? tomorrow : l.forecast); }
             });
         }
         body.addView(tabs, new LinearLayout.LayoutParams(-1, -2));
         body.addView(day, new LinearLayout.LayoutParams(-1, -2));
-        fillDay(tabs, day, l.forecast);
+        fillDay(tabs, day, next && tomorrow != null ? tomorrow : l.forecast);
     }
 
     private void fillDay(LinearLayout tabs, LinearLayout day, Forecast f) {
@@ -1797,11 +1857,11 @@ public class MainActivity extends Activity {
     // ---- Sta je novo ----
 
     /** Raste kad verzija donese nesto sto vrijedi pokazati. */
-    private static final int NEWS = 32;
+    private static final int NEWS = 33;
 
     /** Jednom poslije azuriranja; nova instalacija nema sta da poredi. */
     private void news() {
-        if (prefs.getInt("news", 0) >= NEWS || occupied()) return;
+        if (prefs.getInt("news", 0) >= NEWS || occupied() || todo != null) return;
         int seen = prefs.getInt("news", 0);
         boolean updated = false;
         try {
@@ -1819,6 +1879,7 @@ public class MainActivity extends Activity {
         panelStatus.setText(tr(Text.K.VERSION, Updater.installed(this)));
         panelStatus.setVisibility(View.VISIBLE);
         final Runnable[] open = {
+                new Runnable() { @Override public void run() { notificationMenu(); } },
                 null,
                 new Runnable() { @Override public void run() { chooseTheme(); } },
                 new Runnable() { @Override public void run() { chooseTheme(2); } },
@@ -1830,10 +1891,11 @@ public class MainActivity extends Activity {
                 new Runnable() { @Override public void run() { notificationMenu(); } },
                 new Runnable() { @Override public void run() { chooseTheme(2); } },
                 new Runnable() { @Override public void run() { report("bug", ""); } }};
-        int[] images = {ICONS[icons][Forecast.YES], R.drawable.ic_theme, R.drawable.ic_settings, R.drawable.ic_language, R.drawable.ic_walk, R.drawable.ic_clock, GALE[icons], R.drawable.ic_evening,
+        int[] images = {R.drawable.ic_bell, ICONS[icons][Forecast.YES], R.drawable.ic_theme, R.drawable.ic_settings, R.drawable.ic_language, R.drawable.ic_walk, R.drawable.ic_clock, GALE[icons], R.drawable.ic_evening,
                 R.drawable.ic_char_yes, R.drawable.ic_star, R.drawable.ic_report};
         String dot = " · ";
-        String[][] words = {{tr(Text.K.FACTS), tr(Text.K.FACTS_INFO)},
+        String[][] words = {{tr(Text.K.FANCY), tr(Text.K.FANCY_INFO)},
+                {tr(Text.K.FACTS), tr(Text.K.FACTS_INFO)},
                 {tr(Text.K.THEME), tr(Text.K.SCENES) + dot + tr(Text.K.ICONS) + dot + tr(Text.K.FINE_TUNE)},
                 {tr(Text.K.GLASS), tr(Text.K.PLACE_NAME) + dot + tr(Text.K.SETTINGS) + dot + tr(Text.K.SOURCE_NAME)},
                 {tr(Text.K.LANGUAGE), tr(Text.K.PHONE_LANGUAGE)},
@@ -1842,10 +1904,10 @@ public class MainActivity extends Activity {
                 {tr(Text.K.RAINCOAT), tr(Text.K.TOO_WINDY)},
                 {tr(Text.K.EVENING), tr(Text.K.EVENING_INFO)}, {tr(Text.K.FORGET), tr(Text.K.FORGET_INFO)},
                 {tr(Text.K.FESTIVE), tr(Text.K.FESTIVE_INFO)}, {tr(Text.K.REPORT), tr(Text.K.REPORT_INFO)}};
-        for (int i = 0; i < (seen < 30 ? words.length : 4); i++) { // prva cetiri su novija od 3.0
+        for (int i = 0; i < (seen < 30 ? words.length : seen < 32 ? 5 : 1); i++) { // prvi je iz 3.3, a jos cetiri su novija od 3.0
             final Runnable r = open[i];
             LinearLayout row = panelRow(body, images[i], words[i][0], words[i][1]);
-            if (r == null || (i == 5 && shown() == null)) continue;
+            if (r == null || (i == 6 && shown() == null)) continue;
             row.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (panel != null) panel.dismiss();
