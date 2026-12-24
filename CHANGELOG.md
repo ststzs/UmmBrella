@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.8
+
+### New
+
+- A home screen widget that answers without opening the app. Stretch it from 1×1 (just the answer) over 2×1 (with the hours) to 2×2 and larger (with the background)
+- Pick your current location or any of your places for each widget. It uses that place's theme, background and icons, and your font and language
+- Put two places on one widget: each half has its own answer and colors
+- Tap the widget to open the app on that place
+
 ## 2.7
 
 ### New

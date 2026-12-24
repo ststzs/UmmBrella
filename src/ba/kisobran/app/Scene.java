@@ -100,6 +100,11 @@ final class Scene extends Drawable {
         invalidateSelf();
     }
 
+    private float walk = 0.55f;
+
+    /** Gdje prolaznik krece, kao dio sirine; negativno znaci da ga nema. */
+    void walk(float part) { walk = part; }
+
     void weather(Forecast f) { weather(f == null ? null : f.state, f == null ? Forecast.NO : f.answer); }
 
     void weather(Forecast.State s, int answer) {
@@ -484,14 +489,14 @@ final class Scene extends Drawable {
                 c.drawRect(20 + i * 38, h - GROUND + 4, 25 + i * 38, h - GROUND + 38 - rnd(i) * 14, paint);
             }
         }
-        walker(white);
+        if (walk >= 0) walker(white);
         rainfall();
         snowfall();
     }
 
     /** Prolaznik nosi ono sto odgovor kaze: otvoren kisobran, sklopljen ili nista. */
     private void walker(boolean white) {
-        float x = mod(w * 0.55f + t * 24, w + 80) - 40, y = h - GROUND + 12, step = sin(t * 9);
+        float x = mod(w * walk + t * 24, w + 80) - 40, y = h - GROUND + 12, step = sin(t * 9);
         int body = white ? 0xFF231B4D : 0xFFF8F2FF;
         c.save();
         c.translate(x, y);

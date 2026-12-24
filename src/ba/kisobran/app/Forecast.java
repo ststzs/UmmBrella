@@ -28,6 +28,39 @@ public final class Forecast {
     /** Odakle su podaci, za prikaz na ekranu. */
     public String source = "Open-Meteo";
 
+    /** Kraj dana na koji se odgovor odnosi, po vremenu tog mjesta, u sekundama. */
+    long dayEnd;
+    /** Starija prognoza se ne prikazuje kao odgovor. */
+    static final long KEEP_MS = 3 * 3600_000L;
+
+    /** Da li sacuvana prognoza jos vrijedi. */
+    boolean current(long savedAt, long now) {
+        return now >= savedAt && now - savedAt <= KEEP_MS && now / 1000 < dayEnd;
+    }
+
+    /** Za widget, koji se crta i kad nema interneta. */
+    String save() {
+        return answer + "|" + maxProb + "|" + totalMm + "|" + fromHour + "|" + toHour + "|" + snow + "|" + strongWind
+                + "|" + minTemp + "|" + maxTemp + "|" + state + "|" + (also == null ? "" : also) + "|" + alsoFrom
+                + "|" + alsoTo + "|" + dayEnd;
+    }
+
+    /** null ako tekst nije ispravan. */
+    static Forecast load(String s) {
+        String[] p = s.split("\\|");
+        if (p.length != 14) return null;
+        try {
+            Forecast f = new Forecast(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Double.parseDouble(p[2]),
+                    Integer.parseInt(p[3]), Integer.parseInt(p[4]), Boolean.parseBoolean(p[5]), Boolean.parseBoolean(p[6]),
+                    Double.parseDouble(p[7]), Double.parseDouble(p[8]), State.valueOf(p[9]),
+                    p[10].isEmpty() ? null : State.valueOf(p[10]), Integer.parseInt(p[11]), Integer.parseInt(p[12]));
+            f.dayEnd = Long.parseLong(p[13]);
+            return f;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
     private Forecast(int answer, int maxProb, double totalMm, int fromHour, int toHour,
                      boolean snow, boolean strongWind, double minTemp, double maxTemp,
                      State state, State also, int alsoFrom, int alsoTo) {
@@ -94,8 +127,10 @@ public final class Forecast {
             else if (alsoTo != h - 1) break;
             alsoTo = h;
         }
-        return new Forecast(answer, maxProb, total, from, to, snow && !rain, wind, min, max,
+        Forecast f = new Forecast(answer, maxProb, total, from, to, snow && !rain, wind, min, max,
                 main, notable ? worst : null, alsoFrom, alsoTo);
+        f.dayEnd = dayEnd;
+        return f;
     }
 
     /** wet = koliko modela za taj sat predvidja bilo kakve padavine. */

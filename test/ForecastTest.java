@@ -42,6 +42,12 @@ public class ForecastTest {
         eq("nerijeseno", Forecast.agree(new int[]{61, 75}, 2), 75);
         for (int k = 0; k < 100; k++) Forecast.state(k, 0, 0, false).text();
         for (String l : Text.CODES) { StringBuilder s = new StringBuilder("ok  " + l); for (Forecast.State q : Forecast.State.values()) s.append(" | ").append(Text.get(l, q.text())); System.out.println(s); }
+        reset(); for (int i = 10; i <= 18; i++) { p[i] = 80; c[i] = 63; mm[i] = 0.4; } c[15] = 95; Forecast z = at(8), y = Forecast.load(z.save());
+        eq("sacuvana prognoza", y.details("en") + y.title("sr") + y.subtitle("sr") + y.dayEnd, z.details("en") + z.title("sr") + z.subtitle("sr") + z.dayEnd);
+        reset(); eq("sacuvano bez druge pojave", "" + Forecast.load(at(8).save()).also, "null");
+        eq("neispravan zapis", Forecast.load("") + " " + Forecast.load("1|2") + " " + Forecast.load(z.save().replace("RAIN", "X")), "null null null");
+        long end = z.dayEnd * 1000; eq("vrijedi 3 sata", z.current(end - 9 * 3600_000L, end - 6 * 3600_000L) + " " + z.current(end - 9 * 3600_000L, end - 6 * 3600_000L + 1), "true false");
+        eq("ne vrijedi sutra ni ako se sat vrati", z.current(end - 1000, end) + " " + z.current(end - 1000, end - 2000), "false false");
         try { at(60); throw new AssertionError("zastarjelo"); } catch (IllegalArgumentException e) { System.out.println("ok  zastarjeli podaci"); }
     }
 }

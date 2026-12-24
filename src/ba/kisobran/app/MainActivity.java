@@ -125,6 +125,7 @@ public class MainActivity extends Activity {
         askedPermission = state != null && state.getBoolean("asked");
         lang = Reminder.lang(this); // prije svega sto pise u postavke
         loadPlaces();
+        if (state == null) selected = asked(getIntent());
         look(selected);
         font = Font.valid(prefs.getInt("font", 0), lang);
         scene = new Scene(sceneStyle, 0.3f);
@@ -134,6 +135,27 @@ public class MainActivity extends Activity {
         updateIcon();
         updater.opened();
         Reminder.schedule(this, false);
+    }
+
+    /** Dodir na widget otvara njegovo mjesto; -1 je trenutna lokacija. */
+    private int asked(Intent intent) {
+        String k = intent == null ? null : intent.getStringExtra(Widget.PLACE);
+        if (k == null) return selected;
+        if (k.equals(Widget.HERE)) return -1;
+        for (int i = 0; i < places.length(); i++) {
+            JSONObject o = places.optJSONObject(i);
+            if (k.equals(Widget.key(o.optDouble("lat"), o.optDouble("lon")))) return i;
+        }
+        return selected; // mjesto je u medjuvremenu uklonjeno
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        int index = asked(intent);
+        if (index == selected) return;
+        if (menu != null) menu.dismiss();
+        if (panel != null) panel.dismiss();
+        select(index);
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -324,6 +346,12 @@ public class MainActivity extends Activity {
         // Tek kad aplikacija nije na ekranu, jer neki telefoni tada osvjeze pocetni ekran.
         if (!isChangingConfigurations() && !updater.loading()) AppIcon.apply(this, appIcon());
         ui.removeCallbacks(checkAgain);
+        final Context app = getApplicationContext();
+        if (Widget.ids(app).length > 0) { // tema, jezik, font ili prognoza su se mozda promijenili
+            new Thread(new Runnable() {
+                @Override public void run() { Widget.drawAll(app); }
+            }).start();
+        }
         super.onStop();
     }
 
@@ -432,6 +460,7 @@ public class MainActivity extends Activity {
                         prefs.edit().putString("lastLocation", new JSONObject().put("name", where)
                                 .put("lat", lat).put("lon", lon).toString()).apply();
                     }
+                    Widget.know(MainActivity.this, lat, lon, f);
                     final Loaded l = new Loaded(f, where, lat, lon);
                     post(id, new Runnable() {
                         @Override public void run() {
@@ -525,6 +554,7 @@ public class MainActivity extends Activity {
                     final double lat = o.optDouble("lat"), lon = o.optDouble("lon");
                     try {
                         final Loaded l = new Loaded(forecast(lat, lon), o.optString("name"), lat, lon);
+                        Widget.know(MainActivity.this, lat, lon, l.forecast);
                         ui.post(new Runnable() {
                             @Override public void run() {
                                 loaded.put(o == last ? LAST : key(lat, lon), l);
@@ -1777,7 +1807,7 @@ public class MainActivity extends Activity {
             {R.drawable.ic_flat_cloud, R.drawable.ic_flat_snow, R.drawable.ic_flat_thunder, R.drawable.ic_flat_blizzard},
             {R.drawable.ic_line_cloud, R.drawable.ic_line_snow, R.drawable.ic_line_thunder, R.drawable.ic_line_blizzard}};
 
-    private static int icon(Forecast f, int icons) {
+    static int icon(Forecast f, int icons) {
         int[] w = WEATHER[icons];
         switch (f.state) {
             case CLOUDY: case FOG: return w[0];
@@ -1801,7 +1831,7 @@ public class MainActivity extends Activity {
     private GradientDrawable background;
     private ValueAnimator fade;
 
-    private static GradientDrawable gradient(int theme, int mood) {
+    static GradientDrawable gradient(int theme, int mood) {
         GradientDrawable.Orientation[] o = {GradientDrawable.Orientation.TOP_BOTTOM,
                 GradientDrawable.Orientation.TL_BR, GradientDrawable.Orientation.TOP_BOTTOM,
                 GradientDrawable.Orientation.TR_BL};
@@ -1859,13 +1889,19 @@ public class MainActivity extends Activity {
 
     // ---- Izgled, zajednicki ili za svako mjesto posebno ----
 
-    private boolean sameLook() { return prefs.getBoolean("sameLook", true); }
+    private boolean sameLook() { return sameLook(prefs); }
+
+    private static boolean sameLook(SharedPreferences prefs) { return prefs.getBoolean("sameLook", true); }
 
     /** Izbor za mjesto: "theme", "scene" ili "icons". Mjesto bez svog izbora prati zajednicki. */
     private int chosen(int index, String what) {
+        return chosen(prefs, index < 0 ? null : places.optJSONObject(index), what);
+    }
+
+    /** place je null za trenutnu lokaciju. */
+    static int chosen(SharedPreferences prefs, JSONObject place, String what) {
         int all = prefs.getInt(what, what.equals("theme") ? Palette.DEFAULT : what.equals("scene") ? Scene.ORDER[0] : 0);
-        int v = sameLook() ? all : index < 0 ? prefs.getInt("here_" + what, all)
-                : places.optJSONObject(index).optInt(what, all);
+        int v = sameLook(prefs) ? all : place == null ? prefs.getInt("here_" + what, all) : place.optInt(what, all);
         if (what.equals("theme")) return Palette.valid(v);
         if (what.equals("scene")) return Scene.valid(v);
         return v < 0 || v >= ICONS.length ? 0 : v;

@@ -9,6 +9,7 @@ A small Android app (Android 8+) that tells you whether you need an umbrella tod
 - Checks GitHub for a new version when you open it and every 15 minutes while it is open, and downloads and installs new versions from inside the app
 - 14 languages, English by default
 - Four animated backgrounds that follow the weather, four gradient themes (Sunset by default) and three icon styles, the same everywhere or different for each place
+- A resizable home screen widget for one or two places, refreshed about once an hour
 - Six app icons and six fonts to choose from
 
 See [what's new](CHANGELOG.md).

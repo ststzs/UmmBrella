@@ -213,6 +213,7 @@ public class Reminder extends BroadcastReceiver {
             @Override public void run() {
                 try {
                     check(c, test, watch, attempt);
+                    Widget.drawAll(c);
                 } finally {
                     result.finish();
                 }
@@ -236,6 +237,7 @@ public class Reminder extends BroadcastReceiver {
             if (!test && !watch && attempt > 1 && get(c, "checked", k, 0) == 1) continue;
             try {
                 Forecast f = MainActivity.forecast(t.lat, t.lon);
+                Widget.know(c, t.lat, t.lon, f);
                 if (watch) {
                     watch(c, t, k, f);
                     continue;
