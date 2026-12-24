@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1
+
+### New
+
+- Pull down to refresh and the character turns with your finger. It keeps spinning until the new forecast arrives
+
 ## 3.0
 
 ### New

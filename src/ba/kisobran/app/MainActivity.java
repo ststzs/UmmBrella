@@ -1924,6 +1924,7 @@ public class MainActivity extends Activity {
                 if (Math.abs(dx) > slop && Math.abs(dx) >= Math.abs(dy) || dy < -slop) canPull = false;
                 if (!canPull || dy <= slop) return false;
                 pulling = true;
+                if (sliding == null) stopMotion(); // dolazak ne smije vuci na svoju stranu
                 MotionEvent cancel = MotionEvent.obtain(e);
                 cancel.setAction(MotionEvent.ACTION_CANCEL);
                 super.dispatchTouchEvent(cancel);
@@ -1933,6 +1934,7 @@ public class MainActivity extends Activity {
             content.setTranslationY(pulled * dp(60));
             pullIcon.setAlpha(Math.min(1, pulled) * (pulled >= 1 ? 1 : 0.6f));
             pullIcon.setRotation(pulled * 270);
+            if (sliding == null && ValueAnimator.areAnimatorsEnabled()) icon.setRotation(pulled * 360); // krug = osvjezi
             return true;
         }
         if (!pulling) return false;
@@ -1940,8 +1942,38 @@ public class MainActivity extends Activity {
         canPull = pulling = false;
         content.animate().translationY(0).setDuration(200);
         pullIcon.animate().alpha(0).setDuration(200);
-        if (action == MotionEvent.ACTION_UP && pulled >= 1) refresh();
+        if (action == MotionEvent.ACTION_UP && pulled >= 1) {
+            Loaded l = shown();
+            float from = icon.getRotation();
+            refresh();
+            if (busy && l != null && sliding == null && ValueAnimator.areAnimatorsEnabled()) {
+                still(icon, l.forecast, icons); // lik ostaje umjesto znaka za ucitavanje
+                spin(from, from + 360, 800, true);
+            }
+        } else if (sliding == null) {
+            spin(icon.getRotation(), 0, 300, false);
+        }
         return true;
+    }
+
+    /** Okrece lika; prekida se cim stigne prognoza ili krene druga animacija. */
+    private void spin(float from, float to, long ms, boolean endless) {
+        stopMotion();
+        final ValueAnimator a = ValueAnimator.ofFloat(from, to).setDuration(ms);
+        if (endless) {
+            a.setInterpolator(new LinearInterpolator());
+            a.setRepeatCount(ValueAnimator.INFINITE);
+        }
+        a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(ValueAnimator v) { icon.setRotation((Float) v.getAnimatedValue()); }
+        });
+        a.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator v) {
+                if (motion == a) stopMotion();
+            }
+        });
+        motion = a;
+        a.start();
     }
 
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
