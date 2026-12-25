@@ -43,6 +43,16 @@ public final class Forecast {
 
     double gust() { return storm; }
 
+    /** Najvise padavina u jednom satu dok padaju, u mm; 0 ako je suho ili nema sati. */
+    double peak() {
+        double most = 0;
+        for (int h = fromHour; answer != NO && hours != null && h < toHour; h++) {
+            int i = at(h);
+            if (i >= 0) most = Math.max(most, hours.mm[i]);
+        }
+        return most;
+    }
+
     /** Kad pocinju padavine, u sekundama. */
     long starts() { return dayEnd - 86400L + fromHour * 3600L; }
     /** Svi sati; nema ih u prognozi sacuvanoj za widget. */

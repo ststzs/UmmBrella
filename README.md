@@ -14,6 +14,7 @@ A small Android app (Android 8+) that tells you whether you need an umbrella tod
 - Report a problem from inside the app; you see everything that goes with the message before you send it
 - A daily notification (07:00 by default) when you need an umbrella, plus alerts when the forecast suddenly turns to rain
 - Notifications show the characters, with buttons and a countdown to the rain; or switch to simple ones
+- Tap the weather to see how strong it is, and turn on advice on what to wear
 - Optional: a reminder the evening before, and one not to leave your umbrella behind once the rain is over
 - Checks GitHub for a new version when you open it and every 15 minutes while it is open, and downloads and installs new versions from inside the app
 - 14 languages; follows the language of your phone, with English as the fallback

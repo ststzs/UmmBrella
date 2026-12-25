@@ -751,7 +751,7 @@ public class MainActivity extends Activity {
         besideMore.setVisibility(f == null ? View.GONE : View.INVISIBLE);
         besideTitle.setText(f == null ? "…" : f.title(lang));
         besideSubtitle.setText(f == null ? tr(Text.K.CHECKING) : f.subtitle(lang));
-        besideDetails.setText(f == null ? "" : f.details(lang));
+        besideDetails.setText(f == null ? "" : words(f, besideDetails));
         besideDetails.setVisibility(f == null ? View.GONE : View.VISIBLE);
         if (f != null) besideColors = Palette.COLORS[chosen(index, "theme")][f.answer];
     }
@@ -1031,7 +1031,7 @@ public class MainActivity extends Activity {
         loadedAt = l.at;
         if (!l.test) Reminder.seen(this, l.lat, l.lon, f);
         scene.weather(f);
-        show(f.answer, icon(f, icons), f.title(lang), f.subtitle(lang), f.details(lang));
+        show(f.answer, icon(f, icons), f.title(lang), f.subtitle(lang), words(f, details));
         still(icon, f, icons);
         more.setVisibility(View.VISIBLE);
         if (l.test) guess.setVisibility(View.GONE);
@@ -1509,6 +1509,17 @@ public class MainActivity extends Activity {
         LinearLayout row = panelRow(day, icon(f, icons), f.title(lang) + (f.longTitle() ? "" : " · " + f.weather(lang).split(" · ")[0]),
                 f.subtitle(lang) + "\n" + f.details(lang));
         ((LinearLayout.LayoutParams) row.getLayoutParams()).topMargin = dp(14);
+        if (dressing()) ((TextView) ((LinearLayout) row.getChildAt(1)).getChildAt(1)).append("\n" + tr(Text.K.DRESS) + ": " + Outfit.line(lang, f));
+        ImageView more = new ImageView(this);
+        more.setImageResource(R.drawable.ic_info);
+        row.addView(more, new LinearLayout.LayoutParams(dp(20), dp(20)));
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                explain(f, new Runnable() {
+                    @Override public void run() { openHours(f.tomorrow); }
+                });
+            }
+        });
         choice(day, R.drawable.ic_walk, Text.K.OUT, Text.K.OUT_INFO, "", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 chooseOuting(new Runnable() {
@@ -1524,6 +1535,113 @@ public class MainActivity extends Activity {
         int at = s.length();
         s.append("● ").append(name);
         s.setSpan(new ForegroundColorSpan(color), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    // ---- Koliko je jako i sta obuci: dodir na vrijeme ispod odgovora ----
+
+    /** Vrijeme sa znakom da se moze dodirnuti i, ako je ukljuceno, preporukom sta obuci. */
+    private CharSequence words(Forecast f, TextView target) {
+        String s = f.details(lang);
+        int first = s.indexOf('\n');
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(s.substring(0, first));
+        b.append(" ").append(mark(R.drawable.ic_info, target)).append(s.substring(first));
+        if (dressing()) b.append("\n").append(mark(R.drawable.ic_shirt, target)).append("  ").append(Outfit.line(lang, f));
+        return b;
+    }
+
+    /** Ikonica u visini slova, na istoj liniji. */
+    private CharSequence mark(int image, TextView target) {
+        final Drawable d = getDrawable(image).mutate();
+        final int size = Math.round(target.getTextSize());
+        d.setBounds(0, 0, size, size);
+        SpannableString s = new SpannableString("\u00A0");
+        s.setSpan(new ImageSpan(d, ImageSpan.ALIGN_BASELINE) {
+            @Override public void draw(Canvas c, CharSequence t, int start, int end, float x, int top, int y, int bottom, Paint p) {
+                c.save();
+                c.translate(x, y - size * 0.88f); // razmak izmedju redova je inace spusti
+                d.draw(c);
+                c.restore();
+            }
+        }, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return s;
+    }
+
+    private boolean dressing() { return prefs.getBoolean("dress", false); }
+
+    private void explain(final Forecast f, Runnable closed) {
+        final LinearLayout body = openPanel(icon(f, icons), Text.K.valueOf(f.state.name()), true, closed);
+        String[] when = f.weather(lang).split(" · ");
+        panelStatus.setText(tr(f.tomorrow ? Text.K.TOMORROW : Text.K.TODAY) + (when.length > 1 ? " · " + when[1] : ""));
+        panelStatus.setVisibility(View.VISIBLE);
+        if (f.peak() >= 0.05 && !f.snow) {
+            panelRow(body, R.drawable.ic_drop, tr(Text.K.PEAK, Text.decimal(lang, Math.max(0.1, f.peak()))), tr(Text.K.LITRE));
+        }
+        if (f.answer != Forecast.NO && f.gust() >= 50) {
+            panelRow(body, R.drawable.ic_wind, Math.round(f.gust()) + " " + tr(Text.K.GUSTS), tr(f.longTitle() ? Text.K.TOO_WINDY : Text.K.WIND));
+        }
+        scale(body, f, f.state);
+        List<Forecast.State> same = java.util.Arrays.asList(Outfit.family(f.state));
+        if (f.also != null && !same.contains(f.also)) scale(body, f, f.also);
+        final LinearLayout clothes = new LinearLayout(this);
+        clothes.setOrientation(LinearLayout.VERTICAL);
+        View t = toggle(body, R.drawable.ic_shirt, tr(Text.K.DRESS), tr(Text.K.DRESS_INFO), dressing(), new Toggled() {
+            @Override public void set(boolean on) {
+                prefs.edit().putBoolean("dress", on).apply();
+                fillClothes(clothes, f);
+                redraw();
+            }
+        });
+        ((LinearLayout.LayoutParams) t.getLayoutParams()).topMargin = dp(10);
+        body.addView(clothes, new LinearLayout.LayoutParams(-1, -2));
+        fillClothes(clothes, f);
+        if (font != 0) letters(body);
+    }
+
+    /** Srodne pojave od najslabije do najjace; danasnja je istaknuta. */
+    private void scale(LinearLayout body, Forecast f, Forecast.State now) {
+        for (Forecast.State s : Outfit.family(now)) {
+            boolean here = s == f.state || s == f.also;
+            int power = Outfit.strength(s);
+            LinearLayout row = panelRow(body, here ? R.drawable.ic_check : R.drawable.ic_dot, tr(Text.K.valueOf(s.name())), tr(Outfit.meaning(s)));
+            if (here) row.setBackground(touch(0x52FFFFFF, 18));
+            else row.setAlpha(0.72f);
+            row.setSelected(here);
+            if (power == 0) continue;
+            LinearLayout bars = new LinearLayout(this);
+            bars.setContentDescription(tr(Text.K.STRENGTH, power));
+            for (int i = 0; i < 5; i++) {
+                View b = new View(this);
+                b.setBackground(rounded(i < power ? Color.WHITE : 0x33FFFFFF, 3));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(5), 1);
+                if (i > 0) lp.setMarginStart(dp(4));
+                bars.addView(b, lp);
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = dp(8);
+            lp.bottomMargin = dp(4);
+            ((LinearLayout) row.getChildAt(1)).addView(bars, lp);
+        }
+    }
+
+    private void fillClothes(LinearLayout list, Forecast f) {
+        list.removeAllViews();
+        if (!dressing()) return;
+        for (Text.K k : Outfit.of(f)) panelRow(list, clothing(k), tr(k), k == Text.K.LAYERS ? tr(Text.K.TEMP, f.temperature(lang)) : "");
+        if (font != 0) letters(list);
+    }
+
+    private static int clothing(Text.K k) {
+        switch (k) {
+            case SHIRT: return R.drawable.ic_shirt;
+            case HOODIE: return R.drawable.ic_hoodie;
+            case WINTER_JACKET: return R.drawable.ic_coat;
+            case WARM_SET: return R.drawable.ic_hat;
+            case LAYERS: return R.drawable.ic_layers;
+            case RAINCOAT: case WATERPROOF: return R.drawable.ic_raincoat;
+            case DRY_SHOES: case BOOTS: return R.drawable.ic_boot;
+            case SUN_CARE: return R.drawable.ic_glasses;
+            default: return R.drawable.ic_jacket;
+        }
     }
 
     // ---- Kad sam vani ----
@@ -1866,7 +1984,7 @@ public class MainActivity extends Activity {
     // ---- Sta je novo ----
 
     /** Raste kad verzija donese nesto sto vrijedi pokazati. */
-    private static final int NEWS = 33;
+    private static final int NEWS = 35;
 
     /** Jednom poslije azuriranja; nova instalacija nema sta da poredi. */
     private void news() {
@@ -1887,7 +2005,13 @@ public class MainActivity extends Activity {
         prefs.edit().putInt("news", NEWS).apply();
         panelStatus.setText(tr(Text.K.VERSION, Updater.installed(this)));
         panelStatus.setVisibility(View.VISIBLE);
-        final Runnable[] open = {
+        Runnable explain = new Runnable() {
+            @Override public void run() {
+                Loaded l = shown();
+                if (l != null) explain(l.forecast, null);
+            }
+        };
+        final Runnable[] open = {explain, explain,
                 new Runnable() { @Override public void run() { notificationMenu(); } },
                 null,
                 new Runnable() { @Override public void run() { chooseTheme(); } },
@@ -1900,10 +2024,11 @@ public class MainActivity extends Activity {
                 new Runnable() { @Override public void run() { notificationMenu(); } },
                 new Runnable() { @Override public void run() { chooseTheme(2); } },
                 new Runnable() { @Override public void run() { report("bug", ""); } }};
-        int[] images = {R.drawable.ic_bell, ICONS[icons][Forecast.YES], R.drawable.ic_theme, R.drawable.ic_settings, R.drawable.ic_language, R.drawable.ic_walk, R.drawable.ic_clock, GALE[icons], R.drawable.ic_evening,
+        int[] images = {R.drawable.ic_info, R.drawable.ic_shirt, R.drawable.ic_bell, ICONS[icons][Forecast.YES], R.drawable.ic_theme, R.drawable.ic_settings, R.drawable.ic_language, R.drawable.ic_walk, R.drawable.ic_clock, GALE[icons], R.drawable.ic_evening,
                 R.drawable.ic_char_yes, R.drawable.ic_star, R.drawable.ic_report};
         String dot = " · ";
-        String[][] words = {{tr(Text.K.FANCY), tr(Text.K.FANCY_INFO)},
+        String[][] words = {{tr(Text.K.HOW_STRONG), tr(Text.K.HOW_STRONG_INFO)}, {tr(Text.K.DRESS), tr(Text.K.DRESS_INFO)},
+                {tr(Text.K.FANCY), tr(Text.K.FANCY_INFO)},
                 {tr(Text.K.FACTS), tr(Text.K.FACTS_INFO)},
                 {tr(Text.K.THEME), tr(Text.K.SCENES) + dot + tr(Text.K.ICONS) + dot + tr(Text.K.FINE_TUNE)},
                 {tr(Text.K.GLASS), tr(Text.K.PLACE_NAME) + dot + tr(Text.K.SETTINGS) + dot + tr(Text.K.SOURCE_NAME)},
@@ -1913,10 +2038,10 @@ public class MainActivity extends Activity {
                 {tr(Text.K.RAINCOAT), tr(Text.K.TOO_WINDY)},
                 {tr(Text.K.EVENING), tr(Text.K.EVENING_INFO)}, {tr(Text.K.FORGET), tr(Text.K.FORGET_INFO)},
                 {tr(Text.K.FESTIVE), tr(Text.K.FESTIVE_INFO)}, {tr(Text.K.REPORT), tr(Text.K.REPORT_INFO)}};
-        for (int i = 0; i < (seen < 30 ? words.length : seen < 32 ? 5 : 1); i++) { // prvi je iz 3.3, a jos cetiri su novija od 3.0
+        for (int i = 0; i < (seen < 30 ? words.length : seen < 32 ? 7 : seen < 33 ? 3 : 2); i++) { // iz 3.5, 3.3, pa cetiri novija od 3.0
             final Runnable r = open[i];
             LinearLayout row = panelRow(body, images[i], words[i][0], words[i][1]);
-            if (r == null || (i == 6 && shown() == null)) continue;
+            if (r == null || ((i < 2 || i == 8) && shown() == null)) continue;
             row.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (panel != null) panel.dismiss();
@@ -2791,6 +2916,12 @@ public class MainActivity extends Activity {
         subtitle = text(box, 24, false, 4);
         details = text(box, 17, false, 28);
         details.setLineSpacing(dp(5), 1);
+        details.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Loaded l = shown();
+                if (l != null) explain(l.forecast, null);
+            }
+        });
         // Povlacenje nije dostupno uz citac ekrana, pa se osvjezava i dodirom na ikonicu.
         icon.setContentDescription(tr(Text.K.REFRESH));
         icon.setOnClickListener(new View.OnClickListener() {
@@ -3732,7 +3863,7 @@ public class MainActivity extends Activity {
         show(CALM, i, t, s, d);
     }
 
-    private void show(int mood, int i, String t, String s, String d) {
+    private void show(int mood, int i, String t, String s, CharSequence d) {
         stopMotion();
         if (sliding != null) mainKind(null); // ako ima prognoze, play() je odmah upisuje
         fadeTo(mood);
@@ -3745,7 +3876,7 @@ public class MainActivity extends Activity {
         title.setText(t);
         subtitle.setText(s);
         details.setText(d);
-        details.setVisibility(d.isEmpty() ? View.GONE : View.VISIBLE);
+        details.setVisibility(d.length() == 0 ? View.GONE : View.VISIBLE);
     }
 
     int dp(int v) {

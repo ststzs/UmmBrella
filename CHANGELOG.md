@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.5
+
+### New
+
+- **How strong is it?** Tap the weather below the answer, for example "Drizzle", to see what it means, how strong it is from 1 to 5, and how it compares with rain and heavy rain. Works for snow, thunderstorms, fog and the rest too, and for tomorrow in "By hours"
+- **What to wear**: turn it on in the same window to get advice based on temperature, rain, snow, wind and sun. It also appears on the main screen
+
 ## 3.4
 
 ### New
